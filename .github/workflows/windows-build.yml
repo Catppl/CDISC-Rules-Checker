@@ -1,0 +1,49 @@
+name: Windows Package
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+
+      - name: Build standalone package
+        shell: pwsh
+        run: .\scripts\build_windows.ps1
+
+      - name: Verify checksum file
+        shell: pwsh
+        run: |
+          $entry = Get-Content .\dist\SHA256SUMS.txt
+          $parts = $entry -split "  ", 2
+          $actual = (Get-FileHash (Join-Path .\dist $parts[1]) -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $parts[0]) {
+            throw "SHA256SUMS.txt does not match the generated ZIP."
+          }
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CDISC-Rules-Checker-Windows-x64
+          path: |
+            dist/CDISC-Rules-Checker-Windows-x64.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
