@@ -4,6 +4,7 @@ import json
 import shutil
 import zipfile
 from collections import Counter
+from dataclasses import replace
 from pathlib import Path
 from zipfile import BadZipFile
 
@@ -56,6 +57,7 @@ class ResultExplorer(QWidget):
         self._catalog_entries: list[RuleCatalogEntry | None] = []
         self._detail_rows: list[tuple[RuleOutcome, ValidationIssue]] = []
         self._detail_page = 0
+        self._visible_outcomes: tuple[RuleOutcome, ...] = ()
 
         layout = QVBoxLayout(self)
         filter_row = QHBoxLayout()
@@ -77,6 +79,11 @@ class ResultExplorer(QWidget):
         filter_row.addWidget(self.text_filter, 1)
         filter_row.addWidget(clear_button)
         layout.addLayout(filter_row)
+
+        self.scope_summary = QLabel()
+        self.scope_summary.setWordWrap(True)
+        self.scope_summary.hide()
+        layout.addWidget(self.scope_summary)
 
         metadata_row = QHBoxLayout()
         self.metadata_toggle = QToolButton()
@@ -196,6 +203,44 @@ class ResultExplorer(QWidget):
     def set_result(self, result: ValidationResult) -> None:
         self.result = result
         self._detail_page = 0
+        request = result.request
+        self._visible_outcomes = result.outcomes
+        self.domain_filter.setVisible(not request.single_domain)
+        if request.single_domain:
+            self.domain_filter.blockSignals(True)
+            self.domain_filter.clear()
+            self.domain_filter.blockSignals(False)
+            self._visible_outcomes = tuple(
+                replace(
+                    outcome,
+                    issues=tuple(
+                        issue
+                        for issue in outcome.issues
+                        if result.issue_in_scope(issue)
+                    ),
+                )
+                for outcome in result.outcomes
+            )
+        details = [f"{request.scope_label} · SDTMIG {request.standard_version}"]
+        if request.single_domain:
+            details.append(
+                "Rule statuses and exported reports cover the loaded subset of the study."
+            )
+            if request.missing_domains:
+                details.append(
+                    f"Missing or not selected: {', '.join(request.missing_domains)}. Some checks may be limited."
+                )
+            details.extend(request.coverage_warnings)
+            if any(
+                not request.reported_domain(issue.dataset)
+                for outcome in result.outcomes
+                for issue in outcome.issues
+            ):
+                details.append(
+                    "Issues with an unidentified domain are available in the native report."
+                )
+        self.scope_summary.setText("\n".join(details))
+        self.scope_summary.show()
         self.metadata.setPlainText(self._metadata_text(result))
         self.refresh()
         self._update_export_buttons()
@@ -228,7 +273,7 @@ class ResultExplorer(QWidget):
             return
         matching_outcomes = [
             outcome
-            for outcome in self.result.outcomes
+            for outcome in self._visible_outcomes
             if self._matches_outcome(outcome)
         ]
         self._fill_rules(matching_outcomes)
@@ -305,7 +350,7 @@ class ResultExplorer(QWidget):
             return
         destination, _ = QFileDialog.getSaveFileName(
             self,
-            "Save enhanced XLSX report",
+            self._export_title("Save enhanced XLSX report"),
             f"{source.stem}-enhanced.xlsx",
             "Excel report (*.xlsx)",
         )
@@ -357,7 +402,7 @@ class ResultExplorer(QWidget):
             "rules_revision": result.rules_revision,
             "rules_sha256": result.rules_sha256,
             "standard_version": result.request.standard_version,
-            "scope": "full-sdtm-study-validation",
+            "scope": result.request.scope,
             "source_directory": str(result.request.source_path.resolve()),
             "define_xml": (
                 str(result.request.define_xml_path.resolve())
@@ -367,7 +412,7 @@ class ResultExplorer(QWidget):
             "status_counts": dict(
                 Counter(outcome.status.value for outcome in result.outcomes)
             ),
-            "issue_record_count": result.issue_count,
+            "issue_record_count": result.displayed_issue_count,
             "native_reports_included": False,
             "normalized_result_store_included": False,
             "core_logs_included": False,
@@ -427,7 +472,7 @@ class ResultExplorer(QWidget):
             self._fill_catalog(
                 [
                     outcome
-                    for outcome in (self.result.outcomes if self.result else ())
+                    for outcome in self._visible_outcomes
                     if self._matches_outcome(outcome)
                 ]
             )
@@ -710,7 +755,7 @@ class ResultExplorer(QWidget):
             return
         destination, _ = QFileDialog.getSaveFileName(
             self,
-            f"Save native {suffix.lstrip('.').upper()} report",
+            self._export_title(f"Save native {suffix.lstrip('.').upper()} report"),
             source.name,
             file_filter,
         )
@@ -733,24 +778,34 @@ class ResultExplorer(QWidget):
             None,
         )
 
+    def _export_title(self, title: str) -> str:
+        if self.result is not None and self.result.request.single_domain:
+            return f"{title} (all loaded datasets)"
+        return title
+
     def _metadata_text(self, result: ValidationResult) -> str:
-        define = result.request.define_xml_path
-        ct = ", ".join(result.request.controlled_terminology) or "None selected"
-        return "\n".join(
+        request = result.request
+        define = request.define_xml_path
+        ct = ", ".join(request.controlled_terminology) or "None selected"
+        lines = [
+            f"Engine: {result.engine_id} {result.engine_version}",
             (
-                f"Engine: {result.engine_id} {result.engine_version}",
-                (
-                    f"Rules: {result.rules_source} | {result.rules_revision} | "
-                    f"SHA-256: {result.rules_sha256 or 'not recorded'}"
-                ),
-                (
-                    "Scope: Full SDTM study validation | "
-                    f"SDTMIG {result.request.standard_version} | "
-                    f"Folder {result.request.source_path}"
-                ),
-                f"CT: {ct} | Define-XML: {define or 'Not provided'}",
+                f"Rules: {result.rules_source} | {result.rules_revision} | "
+                f"SHA-256: {result.rules_sha256 or 'not recorded'}"
+            ),
+            (
+                f"Scope: {result.request.scope_label} | "
+                f"SDTMIG {result.request.standard_version} | "
+                f"Folder {result.request.source_path}"
+            ),
+            f"CT: {ct} | Define-XML: {define or 'Not provided'}",
+        ]
+        if request.single_domain:
+            lines.append(
+                "Loaded datasets: "
+                + ", ".join(path.name for path in request.dataset_paths)
             )
-        )
+        return "\n".join(lines)
 
     def _table(self, headers: list[str]) -> QTableWidget:
         table = QTableWidget(0, len(headers))

@@ -72,6 +72,18 @@
 - SDTMIG 3.2、3.3、3.4 的目标 domain 关联清单、逐版本差异、CORE ID 级规则证据，以及单域验证候选上下文文件依据，统一见 [resources/SDTMIG_CrossDomain_Rule_Evidence.xlsx](resources/SDTMIG_CrossDomain_Rule_Evidence.xlsx)。后续单域验证设计以该工作簿为理论依据；本文件不重复规则明细。
 - 工作簿基于项目固定规则缓存 revision。候选上下文不代表每次运行都必需，也不保证单文件结果完整；未修改代码、未新增或运行测试，未用真实 study 人工验证。
 
+#### [2026-12-06 gpt-6.2-sol undefined] 单域验证更新计划
+
+- 用户确认缺少关联文件时提示并允许继续验证，应用的 Issue 仅显示目标 domain。按目录选择、关联文件载入、结果口径和真实 CORE 验收见 [单域验证与关联数据集载入计划](plans/cdisc-rules-checker-single-domain-validation-plan-2026-12-06.md)，关联依据见 [跨域规则工作簿](../resources/SDTMIG_CrossDomain_Rule_Evidence.xlsx)。当前为计划阶段，实施、测试和人工验收均待开展。
+
+- [2026-12-06 gpt-6.2-sol undefined] 按用户提出的分 Tab 方式，在计划第 6 节补充验证设置界面、表单切换、共用运行与结果区域及界面验收要求。
+
+- [2026-12-06 gpt-6.2-sol undefined] 在计划第 7 节补充自动化验收、缺条件的自动化项目和人工验收。目前缺少已配置的真实 CORE 运行条件、带预期结果的多域样例，以及最终包的目标 Windows 验收环境和性能基线。具体缺项与补齐后的验证方式见计划。
+
+- [2026-12-06 gpt-6.2-sol undefined] 单域验证计划第 8 节补充自动化验收执行清单，逐项记录样例、断言、执行入口和证据要求。新增与运行用例均待施工阶段开展。
+
+- [2026-12-06 gpt-6.2-sol undefined] 已完成单域验证源码实现。原入口按目录传入全部文件，现新增独立单域 Tab，按版本选入目标和关联文件，缺关联域时提示并允许继续，应用 Issue 只显示目标域。新增应用层回归及真实 CORE 集成用例。合成 DS／DM／LB 在三版 SDTMIG 共完成 9 次对照，同一跨域规则在单域加 DM 和整套运行中均命中目标域。Windows 实包、其余格式及资料场景、性能和人工验收仍待开展。详见 [施工及验收记录](plans/cdisc-rules-checker-single-domain-validation-plan-2026-12-06.md#9-施工结果与验收记录)。
+
 ### [2026-12-05 gpt-6-luna undefined] ISSUE-2026-12-05-003 — 完善 README 并评估中英文双版本维护
 
 - 状态：待更新

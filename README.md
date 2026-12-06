@@ -2,6 +2,8 @@
 
 独立的 Windows CDISC Rules Checker 桌面应用。它从 SDTM study 文件夹读取 XPT 或 SAS7BDAT，调用固定版本的 Verisian CORE SQL Engine，查看规则结果并导出 CORE 原生报告和增强报告。
 
+「Full Study」检查整个 study 文件夹。「Single Domain」按所选 SDTMIG 版本推荐同目录的关联数据集，可在运行前查看并补充。缺少关联文件时会提示检查范围可能受限，仍可继续。单域界面的 Issue 只显示目标域，导出的 CORE 报告包含本次传入 CORE 的数据范围。
+
 当前项目处于独立应用的第一阶段施工。源码与测试已从 SASDataViewer `6942a77` 的 CDISC sidecar 基线迁入。独立包的 Windows 构建、真实 CORE 对照、SAS7BDAT 响应性和用户实机验收仍需单独完成，不能用本地测试代替这些验收。
 
 ## 本地开发

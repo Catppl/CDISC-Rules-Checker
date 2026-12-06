@@ -53,6 +53,10 @@
 - CDISC Rules Checker 的设计、施工、验证和运行记录集中在 `docs/`；关联施工计划位于 `docs/plans/`，问题更新记录位于 `docs/update.md`，技术决策记录位于 `docs/decision.md`。
 - `reversion.md` 位于 `docs/`，用于记录 CORE Rules Engine 和 rules/cache 版本变更；项目根目录仅保留本 `AGENTS.md` 作为 Codex 入口。
 
+- [2026-12-06 gpt-6.2-sol undefined] 每次为项目更新编写的计划均以 Markdown 文件保存到 [docs/plans/](docs/plans/)，后续施工记录在对应计划中按日期追加。
+- [2026-12-06 gpt-6.2-sol undefined] 新建计划时，文件名应清楚说明计划主题，并在 `.md` 前加上创建日期，格式为 `<计划主题>-YYYY-MM-DD.md`。后续追加施工记录时沿用原文件名和创建日期，便于追溯。
+- [2026-12-06 gpt-6.2-sol undefined] 每次完成项目更新时，必须在 `docs/plans/` 下的对应计划 Markdown 中按实际日期追加完成记录。写明实际完成的内容、与原计划的差异及原因、已执行的测试和验收结果，以及尚未验证或待完成的事项。区分实施完成与验收通过，保留原计划及历次记录。
+
 ## 项目结构目录
 
 [2026-12-06 gpt-5.6-luna undefined]
@@ -70,6 +74,7 @@ CDISC-Rules-Checker/
 ├── LICENSE                    # 项目主体许可证
 ├── assets/                    # 应用正式图标及随应用使用的图形资源
 ├── resources/                 # 规则目录、跨 domain 分析表和图标概念稿等应用资源
+│   └── sdtm-domain-dependencies.json # 从跨域工作簿导出的版本化候选域及规则依据
 ├── src/cdisc_rules_checker/   # 独立桌面应用源码
 │   ├── app.py                 # CLI 参数、运行模式、Qt 应用和引擎装配
 │   ├── engines/               # EngineAdapter、Verisian CORE SQL 和明确标识的 Fake Engine
@@ -78,21 +83,28 @@ CDISC-Rules-Checker/
 │   ├── runtime.py              # managed-pip CORE runtime 的准备、复用和状态管理
 │   ├── manifest.py             # 运行探针和应用能力清单
 │   ├── release_manifest.py    # 独立包 manifest、资源边界和完整性校验
+│   ├── domain_validation.py   # 单域文件选择、分片归类及动态 RDOMAIN 关系解析
 │   ├── rule_catalog.py         # CORE ID 与规则来源内容的本地追溯目录
 │   ├── results/                # CORE JSON 解析、SQLite 结果存储和 Enhanced XLSX 导出
 │   ├── integration/            # IPC 客户端和协议；独立 App 无 Viewer 时保持可选
 │   └── ui/                     # 主窗口、后台验证 worker、结果浏览和 runtime 设置界面
+│       └── validation_setup.py # 整套和单域两个表单及后台文件预览
 ├── vendor/                    # 固定上游 CORE 及版本追溯文件
 │   ├── core/                   # verisianHQ/cdisc-rules-engine 的 vendored SQL CORE 核心代码
 │   ├── README.md               # vendor 来源、许可证和集成说明
 │   └── RULES_REVISION.txt      # 当前 rules/cache 集成 revision
 ├── scripts/                   # 规则目录生成、Windows 构建和发布包校验脚本
+│   └── build_domain_dependencies.py # 核对 CORE revision 后从 Excel 重新导出候选域映射
 ├── tests/                     # 自动化测试
 │   ├── unit/                   # 应用层、引擎适配、结果、manifest、runtime 和 UI 单元测试
+│   │   └── test_domain_validation.py # 单域选档、运行、Issue 范围及界面回归
 │   ├── integration/            # 真实 CORE SQL Engine 集成测试；需明确运行前置条件
+│   │   └── test_single_domain_core.py # 用合成 study 对照单域和整套验证的真实 CORE 结果
 │   └── fixtures/               # 合成报告、规则目录等测试固定输入
 └── docs/                      # 设计、施工、验证、问题、决策和版本记录
-    ├── plans/                  # 从 SASDataViewer 归档的 CDISC 设计/施工/验收文档
+    ├── plans/                  # 项目更新计划及归档的 CDISC 设计、施工和验收文档
+    │   ├── cdisc-rules-checker-single-domain-validation-plan-2026-12-06.md # 单域验证及关联文件载入计划
+    │   └── cdisc-rules-checker-cross-domain-fixture-validation-plan-2026-12-06.md # 跨域 fake data 双向覆盖与单引擎验收计划
     ├── update.md               # issue 发现、原因、解决办法、测试和人工验证记录
     ├── decision.md             # 技术决策及其追加历史
     └── reversion.md            # CORE Rules Engine、rules/cache 版本和 commit 记录
@@ -107,4 +119,6 @@ CDISC-Rules-Checker/
 - 每次新增、删除、移动或重命名重要目录或文件时，必须同步检查并更新本节“项目结构目录”中的树形结构和功能说明。
 - 重要文件包括应用入口、源码模块、上游引擎、规则缓存、资源、构建/发布脚本、测试、设计/施工记录、问题记录、决策记录和版本记录。
 - 目录结构说明必须反映当前仓库实际状态；不得只更新代码路径而保留过期的 AGENTS 目录说明。
+
+[2026-12-06 gpt-6.2-sol undefined] 新增跨域 fake data 双向覆盖与单引擎验收计划 `docs/plans/cdisc-rules-checker-cross-domain-fixture-validation-plan-2026-12-06.md`，用于按工作簿逐项核对 SDTMIG 3.2/3.3/3.4 的目标域、关联域、positive/negative 场景和 XPT/SAS7BDAT 真实 CORE 结果。施工完成后必须在该计划中追加实际范围、偏差、测试和未完成项。
 

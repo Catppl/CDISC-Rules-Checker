@@ -7,17 +7,13 @@ from PySide6.QtCore import QThread, QTimer, Slot
 from PySide6.QtGui import QTextCursor
 from PySide6.QtWidgets import (
     QAbstractItemView,
-    QComboBox,
-    QFileDialog,
-    QFormLayout,
-    QGroupBox,
     QHBoxLayout,
     QLabel,
-    QLineEdit,
     QMainWindow,
     QPlainTextEdit,
     QProgressBar,
     QPushButton,
+    QSizePolicy,
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
@@ -25,13 +21,20 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..engines import CancellationToken, EngineAdapter, FakeEngineAdapter
+from ..domain_validation import DependencyCatalog, relationship_reader
+from ..engines import (
+    CancellationToken,
+    CoreSqlEngineAdapter,
+    EngineAdapter,
+    FakeEngineAdapter,
+)
 from ..integration import CdiscIpcClient
 from ..models import ValidationFailure, ValidationRequest, ValidationResult
 from ..rule_catalog import RuleCatalog
 from ..staging import DatasetStager
 from .result_explorer import ResultExplorer
 from .run_worker import ValidationWorker
+from .validation_setup import SingleDomainSetup, StudySetup
 
 
 class CdiscRulesCheckerWindow(QMainWindow):
@@ -60,6 +63,7 @@ class CdiscRulesCheckerWindow(QMainWindow):
         self._results: list[ValidationResult] = []
         self._run_started_at: datetime | None = None
         self._run_status_message = ""
+        self._run_scope_label = ""
         self._elapsed_timer = QTimer(self)
         self._elapsed_timer.setInterval(1000)
         self._elapsed_timer.timeout.connect(self._update_elapsed_status)
@@ -74,50 +78,26 @@ class CdiscRulesCheckerWindow(QMainWindow):
 
         using_fake_engine = isinstance(self.engine, FakeEngineAdapter)
 
-        setup_group = QGroupBox("Full SDTM study validation setup")
-        setup_form = QFormLayout(setup_group)
-        source_row = QHBoxLayout()
-        self.source_edit = QLineEdit()
-        self.source_edit.setPlaceholderText(
-            "Select an SDTM folder containing XPT/SAS7BDAT files"
+        self.setup_tabs = QTabWidget()
+        self.full_setup = StudySetup(initial_source)
+        self.source_edit = self.full_setup.source_edit
+        catalog = DependencyCatalog.load()
+        config = (
+            self.engine.config
+            if isinstance(self.engine, CoreSqlEngineAdapter)
+            else None
         )
-        if initial_source is not None:
-            self.source_edit.setText(str(initial_source))
-        browse_button = QPushButton("Browse...")
-        browse_button.clicked.connect(self._browse_source)
-        source_row.addWidget(self.source_edit, 1)
-        source_row.addWidget(browse_button)
-        setup_form.addRow("SDTM dataset folder", source_row)
-
-        self.version_combo = QComboBox()
-        self.version_combo.addItems(["3.2", "3.3", "3.4"])
-        self.version_combo.setCurrentText("3.4")
-        setup_form.addRow("SDTMIG version", self.version_combo)
-
-        define_row = QHBoxLayout()
-        self.define_edit = QLineEdit()
-        self.define_edit.setPlaceholderText("Optional Define-XML")
-        define_button = QPushButton("Browse...")
-        define_button.clicked.connect(self._browse_define)
-        define_row.addWidget(self.define_edit, 1)
-        define_row.addWidget(define_button)
-        setup_form.addRow("Define-XML", define_row)
-
-        self.ct_edit = QLineEdit()
-        self.ct_edit.setPlaceholderText(
-            "Optional cache package names, separated by commas"
+        self.single_setup = SingleDomainSetup(
+            initial_source,
+            catalog,
+            config.rules_revision if config else catalog.revision,
+            relationship_reader(config.python_executable) if config else None,
         )
-        setup_form.addRow("CT packages", self.ct_edit)
-
-        self.dictionary_edit = QPlainTextEdit()
-        self.dictionary_edit.setMaximumHeight(72)
-        self.dictionary_edit.setPlaceholderText(
-            "Optional local dictionaries, one per line:\n"
-            "meddra=C:\\Dictionaries\\MedDRA\n"
-            "whodrug=C:\\Dictionaries\\WHODrug"
-        )
-        setup_form.addRow("Dictionaries", self.dictionary_edit)
-        layout.addWidget(setup_group)
+        self.setup_tabs.addTab(self.full_setup, "Full Study")
+        self.setup_tabs.addTab(self.single_setup, "Single Domain")
+        layout.addWidget(self.setup_tabs)
+        self.single_setup.status.hide()
+        layout.addWidget(self.single_setup.status)
 
         action_row = QHBoxLayout()
         self.run_button = QPushButton(
@@ -128,6 +108,8 @@ class CdiscRulesCheckerWindow(QMainWindow):
         self.cancel_button = QPushButton("Cancel")
         self.cancel_button.setEnabled(False)
         self.cancel_button.clicked.connect(self.cancel_validation)
+        self.setup_tabs.currentChanged.connect(self._update_run_button)
+        self.single_setup.readiness_changed.connect(self._update_run_button)
         self.progress_bar = QProgressBar()
         self.progress_bar.setRange(0, 100)
         action_row.addWidget(self.run_button)
@@ -136,9 +118,13 @@ class CdiscRulesCheckerWindow(QMainWindow):
         layout.addLayout(action_row)
 
         self.tabs = QTabWidget()
-        self.history_table = QTableWidget(0, 6)
+        self.tabs.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Ignored
+        )
+        self.tabs.setMinimumHeight(235)
+        self.history_table = QTableWidget(0, 7)
         self.history_table.setHorizontalHeaderLabels(
-            ["Run", "Dataset", "SDTMIG", "Status", "Issues", "Started"]
+            ["Run", "Dataset", "SDTMIG", "Status", "Issues", "Started", "Scope"]
         )
         self.history_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.history_table.setSelectionBehavior(
@@ -176,25 +162,12 @@ class CdiscRulesCheckerWindow(QMainWindow):
         )
 
     @Slot()
-    def _browse_source(self) -> None:
-        selected = QFileDialog.getExistingDirectory(
-            self,
-            "Select SDTM dataset folder",
-            "",
+    def _update_run_button(self) -> None:
+        single = self.setup_tabs.currentWidget() is self.single_setup
+        self.single_setup.status.setVisible(single)
+        self.run_button.setEnabled(
+            self._thread is None and (not single or self.single_setup.ready)
         )
-        if selected:
-            self.source_edit.setText(selected)
-
-    @Slot()
-    def _browse_define(self) -> None:
-        selected, _ = QFileDialog.getOpenFileName(
-            self,
-            "Select Define-XML",
-            "",
-            "Define-XML (*.xml);;All files (*)",
-        )
-        if selected:
-            self.define_edit.setText(selected)
 
     @Slot()
     def start_validation(self) -> None:
@@ -226,15 +199,19 @@ class CdiscRulesCheckerWindow(QMainWindow):
         self._cancellation = cancellation
         self._run_started_at = datetime.now().astimezone()
         self._run_status_message = "Preparing validation"
+        self._run_scope_label = request.scope_label
         self._elapsed_timer.start()
         self.run_button.setEnabled(False)
+        self.full_setup.setEnabled(False)
+        self.single_setup.setEnabled(False)
         self.cancel_button.setEnabled(True)
         self.progress_bar.setRange(0, 100)
         self.progress_bar.setValue(0)
         self._append_diagnostic(
             "run_started",
-            f"study={request.source_path.name}; sdtmig={request.standard_version}",
+            f"study={request.source_path.name}; sdtmig={request.standard_version}; scope={request.scope_label}",
         )
+        self._update_elapsed_status()
         thread.start()
 
     @Slot()
@@ -269,8 +246,9 @@ class CdiscRulesCheckerWindow(QMainWindow):
             result.request.source_path.name,
             result.request.standard_version,
             result.status.value,
-            str(result.issue_count),
+            str(result.displayed_issue_count),
             result.started_at.astimezone().strftime("%Y-%m-%d %H:%M:%S"),
+            result.request.scope_label,
         )
         for column, value in enumerate(values):
             self.history_table.setItem(row, column, QTableWidgetItem(value))
@@ -279,12 +257,12 @@ class CdiscRulesCheckerWindow(QMainWindow):
                 "Development fake validation complete; no CDISC rules were executed."
             )
         else:
-            message = f"CORE validation complete: {result.issue_count} issue records."
+            message = f"{result.request.scope_label} complete: {result.displayed_issue_count} issue records."
         self.statusBar().showMessage(message)
         self._append_diagnostic(
             "run_completed",
             f"run={result.run_id[:8]}; engine={result.engine_id}; "
-            f"issues={result.issue_count}",
+            f"issues={result.displayed_issue_count}",
         )
         if result.run_dir is not None:
             self._retained_run_dirs.append(result.run_dir)
@@ -323,7 +301,9 @@ class CdiscRulesCheckerWindow(QMainWindow):
         self._thread = None
         self._worker = None
         self._cancellation = None
-        self.run_button.setEnabled(True)
+        self.full_setup.setEnabled(True)
+        self.single_setup.setEnabled(True)
+        self._update_run_button()
         self.cancel_button.setEnabled(False)
         if self.progress_bar.minimum() == 0 and self.progress_bar.maximum() == 0:
             self.progress_bar.setRange(0, 100)
@@ -337,7 +317,7 @@ class CdiscRulesCheckerWindow(QMainWindow):
         hours, remainder = divmod(max(0, elapsed), 3600)
         minutes, seconds = divmod(remainder, 60)
         self.statusBar().showMessage(
-            f"{self._run_status_message} | Elapsed {hours:02d}:{minutes:02d}:{seconds:02d}"
+            f"{self._run_scope_label} | {self._run_status_message} | Elapsed {hours:02d}:{minutes:02d}:{seconds:02d}"
         )
 
     def _append_diagnostic(self, event: str, detail: str) -> None:
@@ -366,32 +346,9 @@ class CdiscRulesCheckerWindow(QMainWindow):
         self._append_diagnostic("location_failed", message)
 
     def _request_from_form(self) -> ValidationRequest:
-        define_text = self.define_edit.text().strip()
-        packages = tuple(
-            item.strip() for item in self.ct_edit.text().split(",") if item.strip()
-        )
-        dictionaries: dict[str, Path] = {}
-        for line_number, raw_line in enumerate(
-            self.dictionary_edit.toPlainText().splitlines(),
-            start=1,
-        ):
-            line = raw_line.strip()
-            if not line:
-                continue
-            name, separator, raw_path = line.partition("=")
-            if not separator or not name.strip() or not raw_path.strip():
-                raise ValueError(
-                    "Dictionaries line "
-                    f"{line_number} must use TYPE=PATH, for example meddra=C:\\MedDRA."
-                )
-            dictionaries[name.strip().casefold()] = Path(raw_path.strip())
-        return ValidationRequest(
-            source_path=Path(self.source_edit.text().strip()),
-            standard_version=self.version_combo.currentText(),
-            define_xml_path=Path(define_text) if define_text else None,
-            controlled_terminology=packages,
-            dictionary_paths=dictionaries,
-        )
+        if self.setup_tabs.currentWidget() is self.single_setup:
+            return self.single_setup.request()
+        return self.full_setup.request()
 
     def closeEvent(self, event) -> None:
         if self._thread is not None:

@@ -49,7 +49,11 @@ class FakeEngineAdapter(EngineAdapter):
             if self.step_delay:
                 time.sleep(self.step_delay)
         cancellation.raise_if_cancelled()
-        dataset = Path(request.source_path).stem.upper()
+        dataset = (
+            request.normalized_domain
+            if request.single_domain
+            else Path(request.source_path).stem.upper()
+        )
         outcomes = (
             RuleOutcome(
                 core_id="FAKE-SUCCESS",

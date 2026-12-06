@@ -4,11 +4,13 @@ import hashlib
 import json
 import shutil
 import tempfile
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
 from . import __version__
+from .domain_validation import dataset_domain
 from .engines.base import CancellationToken
 from .models import StagedValidationJob, ValidationRequest
 from .models.run import DOMAIN_PATTERN
@@ -33,6 +35,7 @@ class DatasetStager:
         request: ValidationRequest,
         cancellation: CancellationToken,
     ) -> StagedValidationJob:
+        request = replace(request, selected_dataset_paths=request.dataset_paths)
         request.validate()
         cancellation.raise_if_cancelled()
         run_id = uuid4().hex
@@ -114,10 +117,27 @@ class DatasetStager:
             "run_id": run_id,
             "created_at": datetime.now(UTC).isoformat(),
             "component_version": __version__,
-            "scope": "full-sdtm-study-validation",
+            "scope": request.scope,
             "standard": "SDTMIG",
             "standard_version": request.standard_version,
             "domain": request.normalized_domain,
+            "domain_context": {
+                "available_domains": request.available_domains,
+                "missing_domains": request.missing_domains,
+                "warnings": request.coverage_warnings,
+                "datasets": [
+                    {
+                        "name": path.name,
+                        "domain": dataset_domain(path.name),
+                        "role": "target"
+                        if dataset_domain(path.name) == request.normalized_domain
+                        else "context",
+                    }
+                    for path in request.dataset_paths
+                ],
+            }
+            if request.single_domain
+            else None,
             "source": {
                 "path": str(request.source_path.resolve()),
                 "size": sum(stat.st_size for stat in stats),

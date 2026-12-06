@@ -8,7 +8,10 @@ if not catalog_path.is_file():
         f"Missing permanent CORE rule catalog: {catalog_path}. "
         "Regenerate and commit the catalog before building the standalone app."
     )
-catalog_datas = [(str(catalog_path), "resources")]
+dependencies_path = project_root / "resources" / "sdtm-domain-dependencies.json"
+if not dependencies_path.is_file():
+    raise FileNotFoundError(f"Missing SDTM domain dependencies: {dependencies_path}")
+catalog_datas = [(str(path), "resources") for path in (catalog_path, dependencies_path)]
 
 a = Analysis(
     [str(project_root / "run_cdisc.py")],
