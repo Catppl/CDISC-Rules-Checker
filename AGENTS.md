@@ -135,3 +135,10 @@ CDISC-Rules-Checker/
 
 [2026-12-06 gpt-6.2-sol undefined] 新增全量跨域验证工具 `generate_sdtm_cross_domain_global.py`、`audit_sdtm_cross_domain_global.py`、`run_sdtm_cross_domain_global.py`、`build_sdtm_cross_domain_coverage.py` 及 `tests/fixtures/sdtm_cross_domain/global/`。全量 corpus、resolver 审计、CORE scope 汇总和 coverage report 均属于测试证据；不修改 `vendor/core`、rules/cache 或生产 dependency 逻辑。
 
+## Git 网络权限
+
+[2026-12-06 gpt-6.2-sol undefined]
+
+- 执行 `git push` 时需要访问远程 GitHub；如果用户已授予网络权限，直接以 `sandbox_permissions=require_escalated` 执行 push，不要先尝试一次没有网络权限的普通 push。
+- 普通本地 Git 操作（status、diff、add、commit、log）继续使用默认权限；只有需要访问远程仓库的 fetch、pull、push 等操作才直接申请用户授予的网络权限。
+
