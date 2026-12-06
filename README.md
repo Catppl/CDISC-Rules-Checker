@@ -42,4 +42,4 @@ python run_cdisc.py --source "C:\path\to\sdtm-study"
 
 应用主体沿用来源项目的 AGPL-3.0 许可。`vendor/core` 保留上游 CORE 的 MIT notice 和版本说明。rules/cache、catalog、测试数据和外部字典必须在发布前分别完成来源和再分发核对。
 
-施工状态以 SASDataViewer 中的 [独立 App 施工计划](../sas7bdat-viewer/docs/plans/cdisc-rules-checker-standalone-implementation-plan.md) 为准。独立 App 通过实机门槛前，Viewer 的既有 CDISC sidecar 仍是并行基线。
+设计、施工和验收记录见本项目的 [CDISC Rules Checker 施工计划](docs/plans/cdisc-rules-checker-standalone-implementation-plan.md)。独立 App 通过实机门槛前，SASDataViewer 中的既有 CDISC sidecar 仍是并行基线。

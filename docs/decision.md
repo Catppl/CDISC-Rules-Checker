@@ -1,0 +1,40 @@
+# 技术决策
+
+## CDISC 引擎来源选择
+
+- 决策日期：2026-12-05
+- 当前集成来源：[`verisianHQ/cdisc-rules-engine`](https://github.com/verisianHQ/cdisc-rules-engine)，`v1.0.0` tag，commit `4a734105540a83f1df80d061df5049bd4b6bda4d`。
+- 选择原因：本项目需要检查 SAS7BDAT 和 XPT 数据；当前核对的官方 [`cdisc-org/cdisc-rules-engine`](https://github.com/cdisc-org/cdisc-rules-engine) pandas 引擎不支持 SAS7BDAT，因此当前集成采用 Verisian 仓库提供的 SQL 引擎。
+- 后续维护：Verisian 仓库可能不会继续更新 pandas 引擎。若以后需要更新或替换 pandas 引擎，应以官方 `cdisc-org/cdisc-rules-engine` 为上游来源；SQL 引擎的版本核对仍以 `verisianHQ/cdisc-rules-engine` 为准。
+
+## Issue 跟踪记录
+
+[2026-12-05 gpt-6-luna undefined] 决定在根目录 `update.md` 追踪需要更新的 issue；发现时记录问题及状态，解决时补充原因、解决办法、新增测试及结果、人工验证状态。记录按日期追加，保留处理历史。
+
+[2026-12-05 gpt-6-luna undefined] 已在 `update.md` 登记待解决 issue `ISSUE-2026-12-05-001`：移除未实现的 Define-XML 选择功能，并核验字典支持范围。实现、测试及人工验证均未开始。
+
+[2026-12-05 gpt-6-luna undefined] 已在 `update.md` 登记待更新 issue `ISSUE-2026-12-05-002`：增加单个文件验证，并评估如何纳入 DM、EX 等基础 domain 以尽量保证验证结果完整。实现、测试及人工验证均未开始。
+
+[2026-12-05 gpt-6-luna undefined] 已在 `update.md` 登记待更新 issue `ISSUE-2026-12-05-003`：完善 README，并评估未来分别维护中文和英文 README。
+
+[2026-12-05 gpt-6-luna undefined] 已在 `update.md` 登记待评估 issue `ISSUE-2026-12-05-004`：评估将 SAS7BDAT 预转换为 XPT 或 CSV 后使用官方 pandas 引擎，以缓解报告阶段卡顿并判断能否移除 SQL 引擎依赖；当前引擎未变。
+
+[2026-12-05 gpt-6-luna undefined] 已在 `update.md` 登记待处理 issue `ISSUE-2026-12-05-005`：独立 app 尚未完成人工验证，需尽快打包验证；GitHub Actions 为待评估的打包方式。
+
+[2026-12-05 undefined model undefined] 已对 `update.md` 中 ISSUE-2026-12-05-001 至 ISSUE-2026-12-05-005 进行只读调查，并将各项代码/CI 依据与更新建议逐项追加到对应 issue。调查未修改代码、未新增或运行测试。第 5 项确认 Windows GitHub Actions 打包和上传已成功，仍待真实 Windows 环境的人工验收；详细证据与范围记录在 `update.md`。
+
+[2026-12-05 undefined model undefined] 为单文件验证 issue 核对了当前缓存的 SDTMIG 3.2/3.3/3.4 跨 domain 规则。DM/EX 不是全部规则的固定上下文，多个规则还依赖 DS、TA、TV、SE、SUPP/RELREC 等域；部分依赖由 RDOMAIN 动态确定。建议单文件验证按目标域和规则版本列出上下文需求，避免硬编码 DM/EX 即宣称完整；明细及代表 CORE ID 追加在 `update.md` 的 ISSUE-2026-12-05-002。
+
+[2026-12-05 undefined model undefined] 核对了上游 `verisianHQ/cdisc-rules-engine` v1.0.0 的 README 并将固定版本的能力边界追加至 `AGENTS.md`：SDTMIG 3.2/3.3/3.4 有完整规则；该版本 ADaMIG 无规则可运行，Define-XML 自身规则校验仍在开发；SQL 路径支持 XPT/SAS7BDAT，不支持 Dataset-JSON；外部字典由用户提供；README 对规模和数据集命名也有限制。锁定 tag 与当前 `main` 的 README blob 相同（`bf1f5afc2f4482fd48672a15a35ac92e79818161`）。来源：[v1.0.0 README](https://github.com/verisianHQ/cdisc-rules-engine/blob/v1.0.0/README.md)。
+
+[2026-12-05 undefined model undefined] 已将当前固定规则缓存中的 SDTMIG 3.2、3.3、3.4 跨 domain 关联清单、版本差异和 CORE ID 级证据整理至 [resources/SDTMIG_CrossDomain_Rule_Evidence.xlsx](resources/SDTMIG_CrossDomain_Rule_Evidence.xlsx)，作为后续单域验证上下文推荐的版本化依据。此次只更新分析文档，未修改应用代码、CORE 或规则缓存，因此不更新 `reversion.md`。
+
+[2026-12-05 undefined model undefined] ISSUE-2026-12-05-001 的字典核查已确认：固定 SQL 引擎实现六类外部字典 reader，当前 SDTMIG 3.2/3.3/3.4 缓存每版含相同的 26 条字典依赖规则；规则缺少所需字典时会跳过。Verisian v1.0.0 README 明确说明用户需提供字典，官方 README 仅指向 Verisian SQL fork，未明确说明字典支持。真实字典的端到端人工验收仍待完成；详情与建议见 `update.md`。
+
+[2026-12-05 undefined model undefined] 已在 `AGENTS.md` 明确记录：真实 CORE 验证中，XPT 与 SAS7BDAT 共用 `verisian-core-sql`，均通过 `-dp` 传入；源码开发模式可能使用 Fake Engine 是发布配置差异，不是文件格式路由。此次只补充项目说明，未修改代码、CORE 或规则缓存。
+
+[2026-12-06 gpt-5.6-luna undefined] 已将 CDISC Rules Checker 相关设计、施工和验证文档复制到本项目 `docs/plans/`，并将 issue 更新、技术决策和 CORE 版本记录移动到 `docs/update.md`、`docs/decision.md`、`docs/reversion.md`。根目录 `AGENTS.md` 保留为 Codex 的项目入口。
+
+[2026-12-06 gpt-5.6-luna undefined] 已在根目录 `AGENTS.md` 补充当前项目结构目录和各区域职责，明确源码、vendor CORE、资源、测试、构建脚本及 `docs/` 记录的边界。该变更仅更新项目说明，不修改应用代码、CORE 或 rules/cache。
+
+[2026-12-06 gpt-5.6-luna undefined] 已在根目录 `AGENTS.md` 增加项目结构同步规则：重要目录或文件发生新增、删除、移动或重命名时，必须同步更新 AGENTS 中的项目目录和功能说明。
