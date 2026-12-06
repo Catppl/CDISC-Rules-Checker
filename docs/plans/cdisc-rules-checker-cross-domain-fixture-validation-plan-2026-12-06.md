@@ -281,3 +281,149 @@ CORE JSON/XLSX + 日志
 - 已直接核对：工作簿四张表、随包 revision、生成的 domain dependency catalog、当前单域 resolver、CORE SQL adapter、现有真实 CORE 测试及其 3.2/3.3/3.4 代表性范围。
 - 仍属计划假设：所有证据规则是否都能由最小 fake data 稳定触发、SAS7BDAT writer 的跨平台可读性、完整矩阵的运行时长，以及 Windows 实包的人工体验。
 - 施工前需确认：是否接受“XPT 全量 + SAS7BDAT 分层对照”的格式策略；若要求每个证据行都双格式运行，需增加运行时间、产物存储和 Windows/依赖环境预算。
+
+## 17. Pilot scope revision — dependency resolver boundary
+
+[2026-12-06 gpt-6.2-sol undefined] 用户重新确认本次验收的责任边界：目标是验证 Single Domain 的 dependency discovery、dataset selection 和 target-domain 结果范围，不是重新验证 Verisian/CDISC CORE 每条规则的变量条件或业务逻辑。本节作为 pilot 阶段对前文“positive/negative 数据值 mutation”描述的追加修订；原有全量覆盖目标保留，但必须按本节边界重新解释。
+
+### 17.1 Static dependencies
+
+- 对 DS→DM、SV→SE、SV→TV 等静态关联，positive/negative 不再改变 DSSTDTC、DTHDTC、EPOCH、VISITNUM 或其他 CORE 规则变量。
+- 每个逻辑场景只生成一套固定 study 数据。数据中可以保留一个已知的 CORE 结果作为观察信号，但整个 scope 对照过程中数据内容、行数、顺序和哈希必须不变。
+- “Dependency positive”是目标文件加上 Excel 映射选出的 context；“Dependency negative”是 context 文件仍存在于 full study，但在 target-only 单域运行中不传入。target-only 未报 Issue 只能标为上下文缺失/规则未执行/Not applicable 等原生状态，不能标为规则通过。
+- mapped-context 与 full-study 的关键断言是：相关 target-domain CORE ID、状态、Issue、USUBJID/行号和 reason（可取得时）一致；差异必须解释。
+- P01 固定 `DSSTDTC != DM.DTHDTC` 只用于产生稳定可观察结果，不再增加 `DSSTDTC == DTHDTC` 的第二套数据。P02 的 EPOCH 值、P08 的重复记录结构同样固定。
+
+### 17.2 Dynamic dependencies
+
+- 只有 resolver 为发现 context 而读取的字段才做逻辑 mutation，主要是 `RDOMAIN` 及其导致的候选 domain 选择、缺失和警告。
+- 例如 `RELREC.RDOMAIN=AE` 的场景应检查 AE 是否被选入；将 `RDOMAIN` 改为 study 中另一个已存在 domain、未知 domain 或缺失值时，检查实际选择和警告是否符合预期。
+- `IDVAR`、`IDVARVAL`、日期、EPOCH 等仅由 CORE 在数据加载后用于判断规则语义的字段，保持固定，不为验证本项目而重新构造其合法/非法业务组合。只有当某字段确实被 resolver 读取来决定 context 时，才可纳入 resolver 测试。
+- P03/P04/P05 的 pilot 方案改为固定 IDVAR/IDVARVAL，仅对 RDOMAIN 及 context 选择做对照；若某一 rule 的预期必须依赖 IDVAR 语义，记录为 CORE 规则行为，不归入 resolver PASS/FAIL。
+
+### 17.3 Expected/actual boundary
+
+- Expected context domains、scope 和版本差异来自人工核对的 Excel 行与独立 rule/cache 证据；resolver 输出只能记录为 actual。
+- Expected 不再要求每条 CORE evidence 都证明 positive/negative rule truth。规则证据行继续作为“为什么需要候选 context”的追溯索引；是否触发该 rule 不是本功能的独立验收目标。
+- Pilot PASS 的核心条件是：固定数据下，mapped-context 选入正确 context，full-study 保留相同的 target-domain 相关结果，并且 unrelated domain 未被单域自动带入。
+- 真实 CORE 的 native status/reason、加载域和报告仍完整保存；目标域结果未出现不等于规则通过，必须结合 scope 和依赖可用性分类。
+
+### 17.4 Revised pilot gate
+
+Pilot 先覆盖静态 DS→DM、SV→SE、SV→TV，动态 RELREC/SUPP/CO 的 `RDOMAIN` 选择，以及一个版本差异场景。每个静态场景用同一 fixture 做 target-only、mapped-context、full-study 三次运行；动态场景另外做 RDOMAIN 改变导致的 context 选择对照。只有在固定数据、读回、输入哈希、实际加载清单和 mapped/full 目标结果均可解释后，才扩展到全量工作簿映射。
+
+任何由数据值 mutation 导致的 CORE Issue 差异、无法区分的额外规则噪声或未解释的 mapped/full 差异，都应停止扩展并回到 fixture/scope 设计，而不是修改 CORE、规则缓存或 resolver 以追求全绿。
+
+## 18. Pilot execution record — 2026-12-06
+
+### Implemented
+
+- 新增 `scripts/generate_sdtm_cross_domain_pilot.py` 和 `scripts/run_sdtm_cross_domain_pilot.py`。
+- 生成并保留 `tests/fixtures/sdtm_cross_domain/pilot/`：7 个固定数据 study、21 个 XPT 文件、9 个版本/场景 manifest 条目。每个文件生成后均用 `pyreadstat` 读回，核对 domain、列、行数、键值、缺失值和 `RDOMAIN/IDVAR/IDVARVAL` 等关系字段。
+- XPT header 中非语义创建时间已固定化；临时目录和项目内 fixture 的 21 个文件 SHA-256 完全一致。manifest 的 expected context 由人工核对工作簿行写入，未从 resolver 输出生成。
+- 选择的 pilot 覆盖 DS→DM、SV→SE、SV→TV、SUPP--/RELREC/CO 的动态 `RDOMAIN`，以及 AE→RELREC 的 3.2/3.3/3.4 版本差异。
+
+### Deviations from the original broad pilot proposal
+
+- 按用户确认的边界，静态场景不改变 DSSTDTC/DTHDTC、EPOCH、VISITNUM 等数据值；同一 fixture 只改变 target-only、mapped-context、full-study 的输入 scope。
+- mapped/full 比较只针对 manifest 中独立核对的 CORE evidence ID、native status、目标域 Issue 身份和可取得的 USUBJID/row；Full Study 中由 LB 等引入的全局完整性 Issue 保留在 native 输出，但不计为该 dependency pilot 的失败。
+- 动态场景只验证 resolver 根据 `RDOMAIN` 选入 context；IDVAR/IDVARVAL 的 CORE 语义不作为 resolver PASS/FAIL。
+- 本 pilot 先使用 XPT V5。当前仓库没有合法 SAS7BDAT writer 或授权 fixture，SAS7BDAT/mixed 仍为 BLOCKED，未把改后缀文件当作 SAS7BDAT。
+
+### Tests executed
+
+| 项目 | 结果 |
+| --- | --- |
+| 生成与读回 | 21/21 XPT `readback=PASS`；固定化后项目 fixture 与真实运行用 fixture 文件哈希一致 |
+| Resolver selection | 9/9 PASS；实际 context 与独立 expected context 一致；无关 LB 未被单域自动选入 |
+| 真实 CORE probe | PASS；`verisian-core-sql` 1.0.0，revision `v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d`，rules cache SHA-256 `714e687c621b9c763aeb34a1360d378ddb2a869837f6f110871c465ec42a3f37` |
+| 三范围 CORE 对照 | 6 个 rule-evidence 场景均完成 target-only、mapped-context、full-study；6/6 mapped/full target evidence PASS |
+| 版本差异选择 | 3.2、3.3、3.4 共 3 个 mapping-only 条目均 PASS；3.4 的 AE→RELREC 选择与工作簿差异一致 |
+| 工具质量 | `py_compile`、Ruff check、Ruff format check、`git diff --check` PASS |
+
+### Observed native statuses
+
+- P01 DS→DM：target-only 的 `CORE-000034` 为 `SKIPPED`；mapped/full 均为 `ISSUE REPORTED`，同一 DS 目标 Issue（`SUBJ-01`，row 1）。
+- P02 SV→SE：target-only 为 `SKIPPED`；mapped/full 均为 `SUCCESS`。
+- P03 SUPPAE→AE、P04 RELREC→AE：target-only 因缺少动态 context 产生 native Issue；mapped/full 均为 `SUCCESS`，说明选入 AE 后规则执行状态发生预期变化。
+- P05 CO→DM：三种 scope 的 `CORE-000017` 均为 `SUCCESS`，但实际 context 选择仍与 expected 一致。
+- P07 SV→TV：target-only 的 `CORE-000204` 为 `EXECUTION ERROR`；mapped/full 为 `SUCCESS`。该状态被保留为 native 证据，不被解释成规则通过。
+
+### Validation evidence
+
+最终真实 CORE 结果写入当前运行的临时 evidence 目录 `results7.json` 及其 `results7-runs/` 子目录；每次 run 保留 manifest、engine command、输入文件 SHA-256、CORE JSON/XLSX、stdout/stderr 和耗时。运行提交为 `33d6827b4745257515c86d00fc64995b174e6772`。
+
+### Not validated / blocked
+
+- SAS7BDAT 和 mixed 格式：BLOCKED，缺少合法 writer/fixture；未宣称通过。
+- 全量 3.2/3.3/3.4 evidence matrix：未开始，必须先由用户审核 pilot 结果。
+- Windows 实包、性能、人工 UI 验收：未执行。
+- Pilot 只证明当前 7 个固定 study 的 dependency selection 和 mapped/full 目标 evidence 一致，不证明 CORE rule 内部业务逻辑或全部规则已验证。
+
+## 19. Global corpus execution — 2026-12-06
+
+[2026-12-06 gpt-6.2-sol undefined] 用户确认将已审核的 pilot 范围扩展到全局，测试内容保持不变。本阶段覆盖工作簿中的全部 SDTMIG 3.2、3.3、3.4 目标版本条目，并保留每一条规则证据的可追溯引用；不把 CORE 规则内部变量逻辑重新定义为本项目验收目标。
+
+### 执行边界
+
+- Expected context 直接取自 `resources/SDTMIG_CrossDomain_Rule_Evidence.xlsx` 的逐版本工作表和人工核对的版本差异行；不得从 resolver、`sdtm-domain-dependencies.json` 或应用输出反推 expected。
+- 静态依赖保持固定最小 study 数据，只比较 target-only、mapped-context、full-study 三种输入 scope；动态依赖只对 resolver 读取的 `RDOMAIN` 等选域字段建场景，不改变 CORE 规则业务字段。
+- 每个目标版本条目都生成可读回验证的 XPT fixture，并保留逻辑证据行、物理文件哈希、expected/actual context、unrelated domain 和状态。SAS7BDAT/mixed 继续在缺少合法 writer/fixture 时明确标记 BLOCKED，不伪造通过。
+- 先完成全量生成、读回和 resolver selection audit，再按可执行的 evidence 条目运行真实 Verisian CORE SQL Engine；任何 unexplained mapped/full 差异、读回失败、revision mismatch 或 generic fixture 噪声均停止扩展并记录。
+
+### 全局验收口径
+
+- `selection_pass`：实际 resolver context 与独立工作簿 expected context（在可用文件集合内）一致，且 unrelated domain 未被自动带入。
+- `mapped_full_pass`：仅比较 manifest 独立 evidence CORE ID 的 target-domain 结果、native status/reason 和 issue identity；不比较无关全局规则噪声。
+- `mapping_only`：无可安全执行的 CORE evidence 或动态/版本差异只需验证选域时，保留逻辑证据并记录原因，不将缺少 rule 执行解释为 PASS。
+- 覆盖报告必须按 SDTMIG version、target/related domain、relationship type、CORE ID、positive/negative（本边界为 scope variant）和文件格式汇总，并列出所有 uncovered、FAILED、BLOCKED 条目。
+
+## 20. Global execution record — 2026-12-06
+
+### 已完成
+
+- 新增 `scripts/generate_sdtm_cross_domain_global.py`：直接读取工作簿的 `单域建议`、`规则证据` 行，生成全部 3.2/3.3/3.4 目标版本条目；未使用 resolver 或 `sdtm-domain-dependencies.json` 构造 expected。
+- 新增 `scripts/audit_sdtm_cross_domain_global.py`：记录每个 study 的实际 resolver context、警告、输入文件 SHA-256 和无关 domain 排除结果。
+- 新增 `scripts/run_sdtm_cross_domain_global.py`：使用固定 Verisian CORE SQL Engine 逐条运行 target-only、mapped-context、full-study，并保留原生 status/reason、目标域 Issue identity、报告路径和耗时。
+- 新增 `scripts/build_sdtm_cross_domain_coverage.py`：按 Excel evidence row 展开三种 scope variant，生成覆盖报告。
+- 生成并保留 `tests/fixtures/sdtm_cross_domain/global/`：171 个逻辑 fixture set、1,156 个 XPT V5 文件；每个文件生成后均用 `pyreadstat` 读回核对列、行数、键值、关系字段和缺失值。工作簿证据逻辑行 5,257 条，未静默折叠。
+
+### 全量结果
+
+| 项目 | 结果 |
+| --- | --- |
+| SDTMIG 版本/目标条目 | 3.2/47、3.3/60、3.4/64；合计 171 |
+| Fixture 生成与读回 | 1,156/1,156 XPT PASS |
+| Resolver selection | 171/171 PASS；无关 sentinel domain 排除 171/171 |
+| CORE scope 对照 | 171/171 完成三种 scope；513 次真实 CORE run，无 BLOCKED |
+| mapped/full target behavior | 168 PASS（其中 168 条仅有 native skip reason 的可解释文本差异）；3 FAIL |
+| 覆盖逻辑行 | 5,257 evidence rows、15,771 scope-variant rows |
+| 覆盖状态 | 15,555 `PASS_WITH_NATIVE_REASON_DIFFERENCE`；216 `FAIL_MAPPED_FULL_TARGET_DIFFERENCE` |
+| SAS7BDAT/mixed | BLOCKED；当前没有合法 writer 或已审阅 fixture |
+
+### 未通过项及原因
+
+- 失败集中在 `G-3.2-TV`、`G-3.3-TV`、`G-3.4-TV`，均为 CORE-000952：mapped-context 状态为 `SKIPPED`，full-study 为 `SUCCESS`，目标域没有 Issue identity 差异。
+- 该差异来自当前最小 generic fixture 的字段/适用性不足与 full-study 额外 domain 共同影响 rule applicability；它不是 resolver 选域 mismatch（171/171 selection 已通过），也不能被解释成 CORE 规则正确性通过。
+- 依照 stop condition，未修改 CORE、rules/cache、resolver 或通过改数据值掩盖差异；TV 条目和 216 个覆盖行保留 `FAIL`，后续需为 TV/CORE-000952 制定 rule-specific recipe 或将其明确列为不适用前置条件后再复测。
+
+### 证据位置与剩余验收
+
+- 逐条 resolver 证据：[global/resolver-audit.json](../../tests/fixtures/sdtm_cross_domain/global/resolver-audit.json)。
+- CORE 汇总（含每个 scope、CORE status、target issue、native reason）：[global/core-summary.json](../../tests/fixtures/sdtm_cross_domain/global/core-summary.json)。
+- 逐 evidence row 覆盖报告：[global/coverage-report.json](../../tests/fixtures/sdtm_cross_domain/global/coverage-report.json)。完整 CORE JSON/XLSX、stdout/stderr 和 run diagnostics 保留在本次运行的临时目录 `/private/tmp/cdisc-cross-domain-global/results-runs/`，未提交仓库。
+- 仍未完成：TV/CORE-000952 失败项的 rule-specific fixture 修订与复测、SAS7BDAT/mixed、Windows 实包、性能和人工 UI 验收。全局 resolver 选择本身已完成自动化验收，但全局 corpus 尚不能宣称 `uncovered: 0`。
+
+## 21. Evidence traceability correction — 2026-12-06
+
+[2026-12-06 gpt-6.2-sol undefined] 复核发现原全局 manifest 没有把 3 个版本的 `SUPPDM` 证据行挂到 `SUPP--` 逻辑目标，也没有显式保留 6 个没有对应“单域建议”目标条目的 `AP--` 证据行。已修正生成器：`SUPPDM` 证据纳入 `SUPP--` 场景并重跑这 3 个场景的 9 次 CORE scope；6 个 `AP--` 行登记为 `BLOCKED_UNMAPPED_EVIDENCE`，不伪造 fixture 或 expected context。
+
+修正后覆盖数字为：5,260 条已挂接 evidence row、6 条 unmapped evidence row、15,786 个 scope/不可适用覆盖行；`PASS_WITH_NATIVE_REASON_DIFFERENCE` 15,564，`FAIL_MAPPED_FULL_TARGET_DIFFERENCE` 216，`BLOCKED_UNMAPPED_EVIDENCE` 6，`uncovered` 222。CORE 实际执行为 513 个全局 scope 加 9 个 SUPP-- 修正后复跑 scope。原第 20 节数字保留作为历史执行记录；当前以修正后的 manifest、coverage report 和本节为准。
+
+## 22. Final verification record — 2026-12-06
+
+[2026-12-06 gpt-6.2-sol undefined] 完成脚本 `py_compile`、Ruff check/format、`git diff --check`；既有单域 focused tests 7/7 PASS，完整测试套件 70 PASS、2 个条件性真实 CORE 测试按环境缺失 SKIPPED。全量生成器再次写入独立临时目录后，1,156 个 XPT 文件路径集合和 SHA-256 与项目 corpus 完全一致。未修改 `vendor/core`、rules/cache 或生产应用逻辑；Windows、SAS7BDAT/mixed 和人工 UI 仍未验收。
+
+## 23. TV applicability difference decision — 2026-12-06
+
+[2026-12-06 gpt-6.2-sol undefined] 用户确认 TV/CORE-000952 的 mapped/full 状态差异不需要修改代码，也不计为 dependency resolver 失败。resolver 选域和目标域 Issue identity 均已符合预期；该差异保留为 CORE 原生适用性状态，报告中继续展示 `SKIPPED`/`SUCCESS` 及 reason，由用户结合实际 study 判断。全局 corpus 的原始证据不删除，coverage 中的历史失败记录仍保留以便追溯。

@@ -39,6 +39,8 @@
 
 [2026-12-06 gpt-5.6-luna undefined] 已在根目录 `AGENTS.md` 增加项目结构同步规则：重要目录或文件发生新增、删除、移动或重命名时，必须同步更新 AGENTS 中的项目目录和功能说明。
 
+[2026-12-06 gpt-6.2-sol undefined] 全局 fake-data 验收继续采用已确认的 dependency-resolver 边界：expected context 直接来自跨域工作簿，静态依赖只比较 target-only/mapped-context/full-study scope，动态依赖只验证 resolver 读取的 `RDOMAIN` 等选域字段；CORE 内部变量业务逻辑不作为本项目验收目标。全局 CORE 对照中保留 native status/reason，TV/CORE-000952 的 mapped/full 差异不通过修改引擎或 resolver 消除，待 rule-specific fixture 或适用性决策后复测。
+
 [2026-12-06 gpt-6.2-sol undefined] 项目更新计划统一以 Markdown 文件保存在 `docs/plans/`，便于后续按计划查阅并追加施工记录。此约定已写入根目录 `AGENTS.md`。
 
 [2026-12-06 gpt-6.2-sol undefined] 用户确认单域验证时，缺少关联文件需提示并允许继续，应用 Issue 只显示目标 domain。关联文件按 SDTMIG 版本和规则依据从同一 study 文件夹选入，详见 [单域验证与关联数据集载入计划](plans/cdisc-rules-checker-single-domain-validation-plan-2026-12-06.md)。
@@ -54,3 +56,7 @@
 [2026-12-06 gpt-6.2-sol undefined] 已在根目录 `AGENTS.md` 记录完工回写要求。完成项目更新时，在对应计划中按日期追加实际完成范围、偏差、测试与验收结果和待办事项，保留施工历史。
 
 [2026-12-06 gpt-6.2-sol undefined] 单域验证已接入两个独立的设置 Tab，并随应用打包按 SDTMIG 和 CORE revision 生成的关联映射。Issue 在应用展示层按目标域收窄，原生导出采用实际运行范围，以保留 CORE 输出的可追溯性。真实 CORE 的代表性 DS 跨域对照结果见对应计划第 9 节。
+
+[2026-12-06 gpt-6.2-sol undefined] 确认单域 fake-data 验收边界：本项目只验证 dependency resolver 的依赖发现、dataset selection、unrelated domain 排除以及 mapped-context 与 full-study 的 target-domain 结果一致性，不重新验证 CORE rule 内部的变量比较和 CDISC 业务逻辑。静态依赖使用同一固定 fixture 对照 target-only、mapped-context、full-study；动态依赖只对 resolver 实际读取的 `RDOMAIN` 等发现字段做 mutation。DSSTDTC/DTHDTC、EPOCH、IDVAR/IDVARVAL 等仅作稳定观察信号，除非它们直接参与 resolver 选择，否则不建立 CORE 语义 positive/negative。该边界用于收敛 pilot 和全量 corpus，避免将上游 CORE 的规则正确性误归入本项目验收责任。
+
+[2026-12-06 gpt-6.2-sol undefined] 对全局 TV 场景的 CORE-000952 差异作出处理决策：mapped-context 为 `SKIPPED`、full-study 为 `SUCCESS`，但 resolver 已正确选择 DM/TA（3.4 另含 RELREC），且目标域 Issue identity 没有差异。该差异属于 CORE 按 study 中 domain/class 组成判断规则适用性的原生状态差异，不属于 dependency resolver 失败，也不修改代码、CORE 或 rules/cache。应用保留 CORE 原生状态和提示，由用户结合实际 study 判断；本项目验收不再将该情况作为 resolver 失败。

@@ -84,6 +84,14 @@
 
 - [2026-12-06 gpt-6.2-sol undefined] 已完成单域验证源码实现。原入口按目录传入全部文件，现新增独立单域 Tab，按版本选入目标和关联文件，缺关联域时提示并允许继续，应用 Issue 只显示目标域。新增应用层回归及真实 CORE 集成用例。合成 DS／DM／LB 在三版 SDTMIG 共完成 9 次对照，同一跨域规则在单域加 DM 和整套运行中均命中目标域。Windows 实包、其余格式及资料场景、性能和人工验收仍待开展。详见 [施工及验收记录](plans/cdisc-rules-checker-single-domain-validation-plan-2026-12-06.md#9-施工结果与验收记录)。
 
+#### [2026-12-06 gpt-6.2-sol undefined] 验收边界修订
+
+- 用户重新明确：单域 fake-data corpus 的首要目标是验证 dependency resolver 是否选入正确 context，以及 mapped-context 是否复现 full-study 的相关 target-domain 结果；不重新验证 CORE rule 内部变量比较或 CDISC 业务逻辑。
+- 静态依赖的 positive/negative 改为同一固定 study 的 scope 对照：context 存在并被选入，或 context 仍在 full study 但被 target-only 省略。DSSTDTC/DTHDTC、EPOCH、IDVAR/IDVARVAL 等只作为稳定观察信号，不再做规则语义 mutation。
+- 动态依赖只对 resolver 实际读取的 `RDOMAIN` 及其导致的 context 选择、缺失和警告进行测试。原先计划中用 IDVAR/IDVARVAL 触发 CORE issue 的部分不再作为 resolver 的 PASS/FAIL。
+- 本修订尚未生成 pilot fixture、未运行新的 CORE 对照；具体 pilot gate 和后续全量范围见 [跨域 fake-data 验收计划](plans/cdisc-rules-checker-cross-domain-fixture-validation-plan-2026-12-06.md#17-pilot-scope-revision--dependency-resolver-boundary)。
+- [2026-12-06 gpt-6.2-sol undefined] 已完成小范围 pilot：7 个固定数据 study、9 个 manifest 条目、21 个 XPT 全部读回通过；9/9 resolver selection 与独立工作簿 expected 一致，6/6 三范围 mapped/full target evidence 对照通过，3 个版本差异 mapping-only 条目通过。真实 CORE 使用固定 Verisian SQL Engine 1.0.0/revision 完成；target-only 的 Skipped、Dependency unavailable 和 Execution error 均按 native 状态保留，未计为 PASS。SAS7BDAT/mixed、全量矩阵、Windows 和人工验收仍未完成。
+
 ### [2026-12-05 gpt-6-luna undefined] ISSUE-2026-12-05-003 — 完善 README 并评估中英文双版本维护
 
 - 状态：待更新
@@ -150,3 +158,34 @@
 #### [2026-12-06 gpt-5.6-luna undefined] 版本记录归档位置调整
 
 - CORE Rules Engine 版本记录已从项目根目录移动到 `docs/reversion.md`。后续只有 CORE 或 rules/cache 变更时才继续追加该文件；根目录保留 `AGENTS.md` 作为 Codex 项目入口。
+
+### [2026-12-06 gpt-6.2-sol undefined] 全局单域跨域 fake-data 验收进展
+
+- 已将 pilot 范围扩展到工作簿全部 3.2/3.3/3.4 条目：171 个目标版本 study、1,156 个 XPT 文件、5,257 条独立 evidence row；全部文件读回 PASS。
+- Resolver selection 171/171 PASS，171/171 排除无关 sentinel domain。真实固定 Verisian CORE SQL Engine 完成 171 条 target-only、mapped-context、full-study 三范围对照（513 次 run）。
+- mapped/full 目标行为 168 条通过；3 条失败集中在 TV（3.2/3.3/3.4）的 CORE-000952。SAS7BDAT/mixed 仍 BLOCKED，未伪造格式通过。
+- 证据文件见 `tests/fixtures/sdtm_cross_domain/global/resolver-audit.json`、`core-summary.json` 和 `coverage-report.json`；完整 CORE run diagnostics 保留在 `/private/tmp/cdisc-cross-domain-global/results-runs/`。
+
+### [2026-12-06 gpt-6.2-sol undefined] ISSUE-2026-12-06-001 — TV/CORE-000952 mapped/full 状态差异
+
+- 状态：待处理，已定位并保留失败证据。
+- 问题与影响：`G-3.2-TV`、`G-3.3-TV`、`G-3.4-TV` 中，mapped-context 的 CORE-000952 为 `SKIPPED`，full-study 为 `SUCCESS`；目标域未出现 Issue identity 差异，但该状态差异使 216 个 scope-variant evidence 行不能计为通过。
+- 原因：全局 generic fixture 只提供最小通用列，未提供 CORE-000952 所需的完整 TV/TA 适用性字段；full-study 额外 domain 又改变了该规则的适用性判定。该差异不是 resolver context 选择错误，不能通过修改 CORE、rules/cache 或 resolver 消除。
+- 解决建议：为 TV/CORE-000952 编写独立 rule-specific fixture recipe，只补充该规则必要的固定字段并保持三种 scope 数据字节不变；若经独立规则证据确认该条仅在 study inventory/full-study 语境执行，则将其标为明确的 scope 前置条件并从 resolver 的 mapped/full 等价断言中单独分类。复测前不得把当前 FAIL 改写为 PASS。
+- 新增测试及运行结果：已完成全局 XPT 读回、resolver 171/171、真实 CORE 513 次 scope run；失败条目、native status/reason 和目标 Issue 已写入 `global/core-summary.json` 与 `global/coverage-report.json`。尚未新增 TV 专用 recipe。
+- 人工验证：未完成；尚未在 Windows 实包或人工 UI 中复现该条差异。
+- 解决日期：
+- 后续进展：保持 `FAIL_MAPPED_FULL_TARGET_DIFFERENCE`，待 rule-specific fixture/适用性决策后复测。
+
+#### [2026-12-06 gpt-6.2-sol undefined] 决策闭环
+
+- 决策：该差异不改动代码，也不再作为 dependency resolver 失败。原因是 resolver 已正确选入工作簿要求的上下文，mapped/full 没有目标域 Issue identity 差异；差异仅是 CORE 原生的规则适用性状态（`SKIPPED` 与 `SUCCESS`）。
+- 处理方式：保留 CORE 原生 status/reason 和诊断信息，由用户在实际 study 上判断；本项目的 resolver 验收结果以选域正确性和目标域 Issue identity 为准。相关决策已追加至 `docs/decision.md`。
+- 验证与人工验收：未修改代码、CORE 或 rules/cache；既有全局 evidence 和回归测试结果保持不变。人工判断由用户在实际报告界面完成，尚未进行 Windows 实包人工验收。
+- 状态：已按决策关闭本 issue 的代码变更要求；原始运行记录和差异证据保留，不删除或改写。
+
+#### [2026-12-06 gpt-6.2-sol undefined] 全局 evidence 追溯复核补充
+
+- 复核发现原汇总有 9 条证据行未挂接：每版 `SUPPDM` 1 条已补入对应 `SUPP--` fixture 并重跑该版本 scope；每版 `AP--` 2 条因没有对应的“单域建议”目标条目，现明确标记为 `BLOCKED_UNMAPPED_EVIDENCE`。
+- 修正后的全局 manifest/coverage report 为 5,260 条已挂接 evidence row、6 条 unmapped row、15,786 个覆盖行；未覆盖 222（TV/CORE-000952 216 + AP-- unmapped 6）。原生 CORE 结果未被改写，未修改应用、CORE 或 rules/cache。
+- 回归验证：单域 focused tests 7/7 PASS；完整测试套件 70 PASS、2 个条件性真实 CORE 测试因环境变量缺失 SKIPPED；4 个全局脚本 `py_compile`、Ruff check/format 和 `git diff --check` PASS；全量生成器重跑后 1,156 个 XPT 文件 SHA-256 与项目 corpus 一致。

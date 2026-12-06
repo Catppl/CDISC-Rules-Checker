@@ -94,13 +94,22 @@ CDISC-Rules-Checker/
 │   ├── README.md               # vendor 来源、许可证和集成说明
 │   └── RULES_REVISION.txt      # 当前 rules/cache 集成 revision
 ├── scripts/                   # 规则目录生成、Windows 构建和发布包校验脚本
-│   └── build_domain_dependencies.py # 核对 CORE revision 后从 Excel 重新导出候选域映射
+│   ├── build_domain_dependencies.py # 核对 CORE revision 后从 Excel 重新导出候选域映射
+│   ├── generate_sdtm_cross_domain_pilot.py # 生成固定数据、读回校验和独立 expected manifest
+│   ├── run_sdtm_cross_domain_pilot.py # 用真实 CORE 比较 target-only、mapped-context 和 full-study
+│   ├── generate_sdtm_cross_domain_global.py # 从跨域工作簿生成全量固定 XPT corpus 和独立 expected manifest
+│   ├── audit_sdtm_cross_domain_global.py # 对全量 corpus 审计 resolver 实际选域及无关域排除
+│   ├── run_sdtm_cross_domain_global.py # 对全量 corpus 执行三 scope 真实 CORE 对照
+│   └── build_sdtm_cross_domain_coverage.py # 从全量 manifest/CORE 汇总生成逐 evidence row 覆盖报告
 ├── tests/                     # 自动化测试
 │   ├── unit/                   # 应用层、引擎适配、结果、manifest、runtime 和 UI 单元测试
 │   │   └── test_domain_validation.py # 单域选档、运行、Issue 范围及界面回归
 │   ├── integration/            # 真实 CORE SQL Engine 集成测试；需明确运行前置条件
 │   │   └── test_single_domain_core.py # 用合成 study 对照单域和整套验证的真实 CORE 结果
 │   └── fixtures/               # 合成报告、规则目录等测试固定输入
+│       └── sdtm_cross_domain/   # 跨 domain dependency 选择验证 corpus
+│           ├── pilot/           # 小范围 pilot corpus
+│           └── global/           # 3.2/3.3/3.4 全量 XPT corpus、manifest 和汇总证据
 └── docs/                      # 设计、施工、验证、问题、决策和版本记录
     ├── plans/                  # 项目更新计划及归档的 CDISC 设计、施工和验收文档
     │   ├── cdisc-rules-checker-single-domain-validation-plan-2026-12-06.md # 单域验证及关联文件载入计划
@@ -121,4 +130,8 @@ CDISC-Rules-Checker/
 - 目录结构说明必须反映当前仓库实际状态；不得只更新代码路径而保留过期的 AGENTS 目录说明。
 
 [2026-12-06 gpt-6.2-sol undefined] 新增跨域 fake data 双向覆盖与单引擎验收计划 `docs/plans/cdisc-rules-checker-cross-domain-fixture-validation-plan-2026-12-06.md`，用于按工作簿逐项核对 SDTMIG 3.2/3.3/3.4 的目标域、关联域、positive/negative 场景和 XPT/SAS7BDAT 真实 CORE 结果。施工完成后必须在该计划中追加实际范围、偏差、测试和未完成项。
+
+[2026-12-06 gpt-6.2-sol undefined] 新增 pilot 测试工具和 `tests/fixtures/sdtm_cross_domain/pilot/` 固定 XPT corpus。该 pilot 只验证 dependency resolver 的 context 选择及 mapped-context/full-study 目标证据一致性；不把 CORE rule 内部变量逻辑重新作为本项目验收目标。
+
+[2026-12-06 gpt-6.2-sol undefined] 新增全量跨域验证工具 `generate_sdtm_cross_domain_global.py`、`audit_sdtm_cross_domain_global.py`、`run_sdtm_cross_domain_global.py`、`build_sdtm_cross_domain_coverage.py` 及 `tests/fixtures/sdtm_cross_domain/global/`。全量 corpus、resolver 审计、CORE scope 汇总和 coverage report 均属于测试证据；不修改 `vendor/core`、rules/cache 或生产 dependency 逻辑。
 

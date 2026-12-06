@@ -1,0 +1,1279 @@
+{
+  "schema_version": 1,
+  "corpus": "single-domain-dependency-pilot",
+  "status": "GENERATED_PENDING_CORE",
+  "rules_revision": "v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d",
+  "sources": {
+    "workbook": {
+      "path": "resources/SDTMIG_CrossDomain_Rule_Evidence.xlsx",
+      "sha256": "7295b5c0b6b7cec8410d050f21d2c33148b0fb0a1dfda0ccaddd0bfc5d244c48"
+    },
+    "rules_cache": {
+      "path": "vendor/core/resources/cache/rules.pkl",
+      "sha256": "714e687c621b9c763aeb34a1360d378ddb2a869837f6f110871c465ec42a3f37"
+    },
+    "expected_source_policy": "reviewed workbook rows and fixed rules cache; never resolver output"
+  },
+  "scenarios": [
+    {
+      "scenario_id": "P01-3.2-DS-DM",
+      "sdtmig_version": "3.2",
+      "target_domain": "DS",
+      "related_domains": [
+        "DM"
+      ],
+      "relationship_type": "Match Datasets",
+      "evidence_refs": [
+        {
+          "sheet": "规则证据",
+          "row": 9,
+          "core_ids": [
+            "CORE-000034"
+          ]
+        }
+      ],
+      "unrelated_domains": [
+        "LB"
+      ],
+      "files": [
+        {
+          "name": "ds.xpt",
+          "domain": "DS",
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "DSSEQ",
+            "DSDECOD",
+            "DSSTDTC"
+          ],
+          "row_count": 1,
+          "key_values": {
+            "STUDYID": [
+              "PILOT"
+            ],
+            "USUBJID": [
+              "SUBJ-01"
+            ]
+          },
+          "sha256": "acd087204ada0403636fec2b44dce0e9cc0a13ebca3f93e58a4c3e7386f0fbf5",
+          "readback": "PASS"
+        },
+        {
+          "name": "dm.xpt",
+          "domain": "DM",
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "DTHDTC"
+          ],
+          "row_count": 1,
+          "key_values": {
+            "STUDYID": [
+              "PILOT"
+            ],
+            "USUBJID": [
+              "SUBJ-01"
+            ]
+          },
+          "sha256": "0b615fd9374277882a0cb3db20d48da0c12ce86aae49ca307e773f269b81646d",
+          "readback": "PASS"
+        },
+        {
+          "name": "lb.xpt",
+          "domain": "LB",
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "LBSEQ",
+            "LBTESTCD"
+          ],
+          "row_count": 1,
+          "key_values": {
+            "STUDYID": [
+              "PILOT"
+            ],
+            "USUBJID": [
+              "SUBJ-01"
+            ]
+          },
+          "sha256": "189a66b121d7a9166591e5c1069261468da45eef1a8140b09982e527dca28442",
+          "readback": "PASS"
+        }
+      ],
+      "expected_context_domains": [
+        "DM"
+      ],
+      "expected_selection_source": "reviewed workbook row, independently entered",
+      "expected_observation": {
+        "core_ids": [
+          "CORE-000034"
+        ],
+        "target_domain": "DS",
+        "usubjid": "SUBJ-01"
+      },
+      "dynamic_field": null,
+      "selection_only": false,
+      "scope_cases": [
+        {
+          "scope": "target-only",
+          "input_domains": [
+            "DS"
+          ],
+          "classification_if_missing": "DEPENDENCY_UNAVAILABLE_NOT_PASS",
+          "actual": null,
+          "status": "PENDING"
+        },
+        {
+          "scope": "mapped-context",
+          "input_domains": [
+            "DS",
+            "DM"
+          ],
+          "classification_if_missing": null,
+          "actual": null,
+          "status": "PENDING"
+        },
+        {
+          "scope": "full-study",
+          "input_domains": [
+            "DS",
+            "DM",
+            "LB"
+          ],
+          "classification_if_missing": null,
+          "actual": null,
+          "status": "PENDING"
+        }
+      ],
+      "comparison_status": "PENDING",
+      "reason": null
+    },
+    {
+      "scenario_id": "P02-3.2-SV-SE",
+      "sdtmig_version": "3.2",
+      "target_domain": "SV",
+      "related_domains": [
+        "SE"
+      ],
+      "relationship_type": "Match Datasets + cross-domain conditional variable",
+      "evidence_refs": [
+        {
+          "sheet": "规则证据",
+          "row": 12,
+          "core_ids": [
+            "CORE-000097"
+          ]
+        },
+        {
+          "sheet": "规则证据",
+          "row": 13,
+          "core_ids": [
+            "CORE-000097"
+          ]
+        }
+      ],
+      "unrelated_domains": [
+        "LB"
+      ],
+      "files": [
+        {
+          "name": "sv.xpt",
+          "domain": "SV",
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "VISITNUM",
+            "EPOCH",
+            "SVSTDTC"
+          ],
+          "row_count": 1,
+          "key_values": {
+            "STUDYID": [
+              "PILOT"
+            ],
+            "USUBJID": [
+              "SUBJ-01"
+            ]
+          },
+          "sha256": "bed8fcd4299e707267f08cbb988c0530ba0d70daaecde88208bd9eca380d684e",
+          "readback": "PASS"
+        },
+        {
+          "name": "se.xpt",
+          "domain": "SE",
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "EPOCH",
+            "SESTDTC",
+            "SEENDTC"
+          ],
+          "row_count": 1,
+          "key_values": {
+            "STUDYID": [
+              "PILOT"
+            ],
+            "USUBJID": [
+              "SUBJ-01"
+            ]
+          },
+          "sha256": "1ff8211b232a53c0883e791d1db2b09186785da948774ae538864d5acaf6784b",
+          "readback": "PASS"
+        },
+        {
+          "name": "lb.xpt",
+          "domain": "LB",
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "LBSEQ",
+            "LBTESTCD"
+          ],
+          "row_count": 1,
+          "key_values": {
+            "STUDYID": [
+              "PILOT"
+            ],
+            "USUBJID": [
+              "SUBJ-01"
+            ]
+          },
+          "sha256": "189a66b121d7a9166591e5c1069261468da45eef1a8140b09982e527dca28442",
+          "readback": "PASS"
+        }
+      ],
+      "expected_context_domains": [
+        "SE"
+      ],
+      "expected_selection_source": "reviewed workbook row, independently entered",
+      "expected_observation": {
+        "core_ids": [
+          "CORE-000097"
+        ],
+        "target_domain": "SV",
+        "usubjid": "SUBJ-01"
+      },
+      "dynamic_field": null,
+      "selection_only": false,
+      "scope_cases": [
+        {
+          "scope": "target-only",
+          "input_domains": [
+            "SV"
+          ],
+          "classification_if_missing": "DEPENDENCY_UNAVAILABLE_NOT_PASS",
+          "actual": null,
+          "status": "PENDING"
+        },
+        {
+          "scope": "mapped-context",
+          "input_domains": [
+            "SV",
+            "SE"
+          ],
+          "classification_if_missing": null,
+          "actual": null,
+          "status": "PENDING"
+        },
+        {
+          "scope": "full-study",
+          "input_domains": [
+            "SV",
+            "SE",
+            "LB"
+          ],
+          "classification_if_missing": null,
+          "actual": null,
+          "status": "PENDING"
+        }
+      ],
+      "comparison_status": "PENDING",
+      "reason": null
+    },
+    {
+      "scenario_id": "P03-3.2-SUPPAE-RDOMAIN",
+      "sdtmig_version": "3.2",
+      "target_domain": "SUPPAE",
+      "related_domains": [
+        "AE"
+      ],
+      "relationship_type": "SUPP-- + dynamic RDOMAIN",
+      "evidence_refs": [
+        {
+          "sheet": "规则证据",
+          "row": 83,
+          "core_ids": [
+            "CORE-000712"
+          ]
+        }
+      ],
+      "unrelated_domains": [
+        "LB"
+      ],
+      "files": [
+        {
+          "name": "suppae.xpt",
+          "domain": "SUPPAE",
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "RDOMAIN",
+            "IDVAR",
+            "IDVARVAL",
+            "QNAM",
+            "QVAL"
+          ],
+          "row_count": 1,
+          "key_values": {
+            "STUDYID": [
+              "PILOT"
+            ],
+            "USUBJID": [
+              "SUBJ-01"
+            ],
+            "RDOMAIN": [
+              "AE"
+            ],
+            "IDVAR": [
+              "AESEQ"
+            ],
+            "IDVARVAL": [
+              "1"
+            ]
+          },
+          "sha256": "efba465d73ff01bd6e9578d5d927420cab214a335658f5f7dad2a25ecb4a6d72",
+          "readback": "PASS"
+        },
+        {
+          "name": "ae.xpt",
+          "domain": "AE",
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "AESEQ",
+            "AETERM",
+            "AEOUT"
+          ],
+          "row_count": 1,
+          "key_values": {
+            "STUDYID": [
+              "PILOT"
+            ],
+            "USUBJID": [
+              "SUBJ-01"
+            ]
+          },
+          "sha256": "314b011aaa20fb7ea9cfd88b28e93d735bb300431d1209c147de1dae0870dd32",
+          "readback": "PASS"
+        },
+        {
+          "name": "lb.xpt",
+          "domain": "LB",
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "LBSEQ",
+            "LBTESTCD"
+          ],
+          "row_count": 1,
+          "key_values": {
+            "STUDYID": [
+              "PILOT"
+            ],
+            "USUBJID": [
+              "SUBJ-01"
+            ]
+          },
+          "sha256": "189a66b121d7a9166591e5c1069261468da45eef1a8140b09982e527dca28442",
+          "readback": "PASS"
+        }
+      ],
+      "expected_context_domains": [
+        "AE"
+      ],
+      "expected_selection_source": "reviewed workbook row, independently entered",
+      "expected_observation": {
+        "core_ids": [
+          "CORE-000712"
+        ],
+        "target_domain": "SUPPAE",
+        "usubjid": "SUBJ-01"
+      },
+      "dynamic_field": "RDOMAIN",
+      "selection_only": false,
+      "scope_cases": [
+        {
+          "scope": "target-only",
+          "input_domains": [
+            "SUPPAE"
+          ],
+          "classification_if_missing": "DEPENDENCY_UNAVAILABLE_NOT_PASS",
+          "actual": null,
+          "status": "PENDING"
+        },
+        {
+          "scope": "mapped-context",
+          "input_domains": [
+            "SUPPAE",
+            "AE"
+          ],
+          "classification_if_missing": null,
+          "actual": null,
+          "status": "PENDING"
+        },
+        {
+          "scope": "full-study",
+          "input_domains": [
+            "SUPPAE",
+            "AE",
+            "LB"
+          ],
+          "classification_if_missing": null,
+          "actual": null,
+          "status": "PENDING"
+        }
+      ],
+      "comparison_status": "PENDING",
+      "reason": null
+    },
+    {
+      "scenario_id": "P04-3.2-RELREC-RDOMAIN",
+      "sdtmig_version": "3.2",
+      "target_domain": "RELREC",
+      "related_domains": [
+        "AE"
+      ],
+      "relationship_type": "RELREC + dynamic RDOMAIN",
+      "evidence_refs": [
+        {
+          "sheet": "规则证据",
+          "row": 99,
+          "core_ids": [
+            "CORE-000916"
+          ]
+        }
+      ],
+      "unrelated_domains": [
+        "LB"
+      ],
+      "files": [
+        {
+          "name": "relrec.xpt",
+          "domain": "RELREC",
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "RDOMAIN",
+            "IDVAR",
+            "IDVARVAL",
+            "RELTYPE"
+          ],
+          "row_count": 1,
+          "key_values": {
+            "STUDYID": [
+              "PILOT"
+            ],
+            "USUBJID": [
+              "SUBJ-01"
+            ],
+            "RDOMAIN": [
+              "AE"
+            ],
+            "IDVAR": [
+              "AESEQ"
+            ],
+            "IDVARVAL": [
+              "1"
+            ]
+          },
+          "sha256": "c7e2fa4275822d231f852bbd1a391b7654688653d0ed7e91ea1a2d5ef5e2ae8a",
+          "readback": "PASS"
+        },
+        {
+          "name": "ae.xpt",
+          "domain": "AE",
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "AESEQ",
+            "AETERM",
+            "AEOUT"
+          ],
+          "row_count": 1,
+          "key_values": {
+            "STUDYID": [
+              "PILOT"
+            ],
+            "USUBJID": [
+              "SUBJ-01"
+            ]
+          },
+          "sha256": "314b011aaa20fb7ea9cfd88b28e93d735bb300431d1209c147de1dae0870dd32",
+          "readback": "PASS"
+        },
+        {
+          "name": "lb.xpt",
+          "domain": "LB",
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "LBSEQ",
+            "LBTESTCD"
+          ],
+          "row_count": 1,
+          "key_values": {
+            "STUDYID": [
+              "PILOT"
+            ],
+            "USUBJID": [
+              "SUBJ-01"
+            ]
+          },
+          "sha256": "189a66b121d7a9166591e5c1069261468da45eef1a8140b09982e527dca28442",
+          "readback": "PASS"
+        }
+      ],
+      "expected_context_domains": [
+        "AE"
+      ],
+      "expected_selection_source": "reviewed workbook row, independently entered",
+      "expected_observation": {
+        "core_ids": [
+          "CORE-000916"
+        ],
+        "target_domain": "RELREC",
+        "usubjid": "SUBJ-01"
+      },
+      "dynamic_field": "RDOMAIN",
+      "selection_only": false,
+      "scope_cases": [
+        {
+          "scope": "target-only",
+          "input_domains": [
+            "RELREC"
+          ],
+          "classification_if_missing": "DEPENDENCY_UNAVAILABLE_NOT_PASS",
+          "actual": null,
+          "status": "PENDING"
+        },
+        {
+          "scope": "mapped-context",
+          "input_domains": [
+            "RELREC",
+            "AE"
+          ],
+          "classification_if_missing": null,
+          "actual": null,
+          "status": "PENDING"
+        },
+        {
+          "scope": "full-study",
+          "input_domains": [
+            "RELREC",
+            "AE",
+            "LB"
+          ],
+          "classification_if_missing": null,
+          "actual": null,
+          "status": "PENDING"
+        }
+      ],
+      "comparison_status": "PENDING",
+      "reason": null
+    },
+    {
+      "scenario_id": "P05-3.2-CO-RDOMAIN",
+      "sdtmig_version": "3.2",
+      "target_domain": "CO",
+      "related_domains": [
+        "DM"
+      ],
+      "relationship_type": "CO + dynamic RDOMAIN",
+      "evidence_refs": [
+        {
+          "sheet": "规则证据",
+          "row": 8,
+          "core_ids": [
+            "CORE-000017"
+          ]
+        }
+      ],
+      "unrelated_domains": [
+        "LB"
+      ],
+      "files": [
+        {
+          "name": "co.xpt",
+          "domain": "CO",
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "RDOMAIN",
+            "IDVAR",
+            "IDVARVAL",
+            "COVAL"
+          ],
+          "row_count": 1,
+          "key_values": {
+            "STUDYID": [
+              "PILOT"
+            ],
+            "USUBJID": [
+              "SUBJ-01"
+            ],
+            "RDOMAIN": [
+              "DM"
+            ],
+            "IDVAR": [
+              ""
+            ],
+            "IDVARVAL": [
+              "SUBJ-01"
+            ]
+          },
+          "sha256": "a8b340975cd9052664a87cb0a6f1b0113fb5ea6ff2607579a83681552506730f",
+          "readback": "PASS"
+        },
+        {
+          "name": "dm.xpt",
+          "domain": "DM",
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "DTHDTC"
+          ],
+          "row_count": 1,
+          "key_values": {
+            "STUDYID": [
+              "PILOT"
+            ],
+            "USUBJID": [
+              "SUBJ-01"
+            ]
+          },
+          "sha256": "0b615fd9374277882a0cb3db20d48da0c12ce86aae49ca307e773f269b81646d",
+          "readback": "PASS"
+        },
+        {
+          "name": "lb.xpt",
+          "domain": "LB",
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "LBSEQ",
+            "LBTESTCD"
+          ],
+          "row_count": 1,
+          "key_values": {
+            "STUDYID": [
+              "PILOT"
+            ],
+            "USUBJID": [
+              "SUBJ-01"
+            ]
+          },
+          "sha256": "189a66b121d7a9166591e5c1069261468da45eef1a8140b09982e527dca28442",
+          "readback": "PASS"
+        }
+      ],
+      "expected_context_domains": [
+        "DM"
+      ],
+      "expected_selection_source": "reviewed workbook row, independently entered",
+      "expected_observation": {
+        "core_ids": [
+          "CORE-000017"
+        ],
+        "target_domain": "CO",
+        "usubjid": "SUBJ-01"
+      },
+      "dynamic_field": "RDOMAIN",
+      "selection_only": false,
+      "scope_cases": [
+        {
+          "scope": "target-only",
+          "input_domains": [
+            "CO"
+          ],
+          "classification_if_missing": "DEPENDENCY_UNAVAILABLE_NOT_PASS",
+          "actual": null,
+          "status": "PENDING"
+        },
+        {
+          "scope": "mapped-context",
+          "input_domains": [
+            "CO",
+            "DM"
+          ],
+          "classification_if_missing": null,
+          "actual": null,
+          "status": "PENDING"
+        },
+        {
+          "scope": "full-study",
+          "input_domains": [
+            "CO",
+            "DM",
+            "LB"
+          ],
+          "classification_if_missing": null,
+          "actual": null,
+          "status": "PENDING"
+        }
+      ],
+      "comparison_status": "PENDING",
+      "reason": null
+    },
+    {
+      "scenario_id": "P06-3.x-AE-RELREC-version-difference",
+      "sdtmig_version": "3.2",
+      "target_domain": "AE",
+      "related_domains": [
+        "RELREC"
+      ],
+      "relationship_type": "Version-specific general context",
+      "evidence_refs": [
+        {
+          "sheet": "版本差异",
+          "row": 7
+        }
+      ],
+      "unrelated_domains": [
+        "LB"
+      ],
+      "files": [
+        {
+          "name": "ae.xpt",
+          "domain": "AE",
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "AESEQ",
+            "AETERM",
+            "AEOUT"
+          ],
+          "row_count": 1,
+          "key_values": {
+            "STUDYID": [
+              "PILOT"
+            ],
+            "USUBJID": [
+              "SUBJ-01"
+            ]
+          },
+          "sha256": "314b011aaa20fb7ea9cfd88b28e93d735bb300431d1209c147de1dae0870dd32",
+          "readback": "PASS"
+        },
+        {
+          "name": "relrec.xpt",
+          "domain": "RELREC",
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "RDOMAIN",
+            "IDVAR",
+            "IDVARVAL",
+            "RELTYPE"
+          ],
+          "row_count": 1,
+          "key_values": {
+            "STUDYID": [
+              "PILOT"
+            ],
+            "USUBJID": [
+              "SUBJ-01"
+            ],
+            "RDOMAIN": [
+              "AE"
+            ],
+            "IDVAR": [
+              "AESEQ"
+            ],
+            "IDVARVAL": [
+              "1"
+            ]
+          },
+          "sha256": "c7e2fa4275822d231f852bbd1a391b7654688653d0ed7e91ea1a2d5ef5e2ae8a",
+          "readback": "PASS"
+        },
+        {
+          "name": "lb.xpt",
+          "domain": "LB",
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "LBSEQ",
+            "LBTESTCD"
+          ],
+          "row_count": 1,
+          "key_values": {
+            "STUDYID": [
+              "PILOT"
+            ],
+            "USUBJID": [
+              "SUBJ-01"
+            ]
+          },
+          "sha256": "189a66b121d7a9166591e5c1069261468da45eef1a8140b09982e527dca28442",
+          "readback": "PASS"
+        }
+      ],
+      "expected_context_domains": [],
+      "expected_selection_source": "reviewed workbook row, independently entered",
+      "expected_observation": null,
+      "dynamic_field": null,
+      "selection_only": true,
+      "scope_cases": [
+        {
+          "scope": "target-only",
+          "input_domains": [
+            "AE"
+          ],
+          "classification_if_missing": "DEPENDENCY_UNAVAILABLE_NOT_PASS",
+          "actual": null,
+          "status": "PENDING"
+        },
+        {
+          "scope": "mapped-context",
+          "input_domains": [
+            "AE"
+          ],
+          "classification_if_missing": null,
+          "actual": null,
+          "status": "PENDING"
+        },
+        {
+          "scope": "full-study",
+          "input_domains": [
+            "AE",
+            "RELREC",
+            "LB"
+          ],
+          "classification_if_missing": null,
+          "actual": null,
+          "status": "PENDING"
+        }
+      ],
+      "comparison_status": "PENDING",
+      "reason": null
+    },
+    {
+      "scenario_id": "P06-3.x-AE-RELREC-version-difference",
+      "sdtmig_version": "3.3",
+      "target_domain": "AE",
+      "related_domains": [
+        "RELREC"
+      ],
+      "relationship_type": "Version-specific general context",
+      "evidence_refs": [
+        {
+          "sheet": "版本差异",
+          "row": 7
+        }
+      ],
+      "unrelated_domains": [
+        "LB"
+      ],
+      "files": [
+        {
+          "name": "ae.xpt",
+          "domain": "AE",
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "AESEQ",
+            "AETERM",
+            "AEOUT"
+          ],
+          "row_count": 1,
+          "key_values": {
+            "STUDYID": [
+              "PILOT"
+            ],
+            "USUBJID": [
+              "SUBJ-01"
+            ]
+          },
+          "sha256": "314b011aaa20fb7ea9cfd88b28e93d735bb300431d1209c147de1dae0870dd32",
+          "readback": "PASS"
+        },
+        {
+          "name": "relrec.xpt",
+          "domain": "RELREC",
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "RDOMAIN",
+            "IDVAR",
+            "IDVARVAL",
+            "RELTYPE"
+          ],
+          "row_count": 1,
+          "key_values": {
+            "STUDYID": [
+              "PILOT"
+            ],
+            "USUBJID": [
+              "SUBJ-01"
+            ],
+            "RDOMAIN": [
+              "AE"
+            ],
+            "IDVAR": [
+              "AESEQ"
+            ],
+            "IDVARVAL": [
+              "1"
+            ]
+          },
+          "sha256": "c7e2fa4275822d231f852bbd1a391b7654688653d0ed7e91ea1a2d5ef5e2ae8a",
+          "readback": "PASS"
+        },
+        {
+          "name": "lb.xpt",
+          "domain": "LB",
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "LBSEQ",
+            "LBTESTCD"
+          ],
+          "row_count": 1,
+          "key_values": {
+            "STUDYID": [
+              "PILOT"
+            ],
+            "USUBJID": [
+              "SUBJ-01"
+            ]
+          },
+          "sha256": "189a66b121d7a9166591e5c1069261468da45eef1a8140b09982e527dca28442",
+          "readback": "PASS"
+        }
+      ],
+      "expected_context_domains": [],
+      "expected_selection_source": "reviewed workbook row, independently entered",
+      "expected_observation": null,
+      "dynamic_field": null,
+      "selection_only": true,
+      "scope_cases": [
+        {
+          "scope": "target-only",
+          "input_domains": [
+            "AE"
+          ],
+          "classification_if_missing": "DEPENDENCY_UNAVAILABLE_NOT_PASS",
+          "actual": null,
+          "status": "PENDING"
+        },
+        {
+          "scope": "mapped-context",
+          "input_domains": [
+            "AE"
+          ],
+          "classification_if_missing": null,
+          "actual": null,
+          "status": "PENDING"
+        },
+        {
+          "scope": "full-study",
+          "input_domains": [
+            "AE",
+            "RELREC",
+            "LB"
+          ],
+          "classification_if_missing": null,
+          "actual": null,
+          "status": "PENDING"
+        }
+      ],
+      "comparison_status": "PENDING",
+      "reason": null
+    },
+    {
+      "scenario_id": "P06-3.x-AE-RELREC-version-difference",
+      "sdtmig_version": "3.4",
+      "target_domain": "AE",
+      "related_domains": [
+        "RELREC"
+      ],
+      "relationship_type": "Version-specific general context",
+      "evidence_refs": [
+        {
+          "sheet": "版本差异",
+          "row": 7
+        }
+      ],
+      "unrelated_domains": [
+        "LB"
+      ],
+      "files": [
+        {
+          "name": "ae.xpt",
+          "domain": "AE",
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "AESEQ",
+            "AETERM",
+            "AEOUT"
+          ],
+          "row_count": 1,
+          "key_values": {
+            "STUDYID": [
+              "PILOT"
+            ],
+            "USUBJID": [
+              "SUBJ-01"
+            ]
+          },
+          "sha256": "314b011aaa20fb7ea9cfd88b28e93d735bb300431d1209c147de1dae0870dd32",
+          "readback": "PASS"
+        },
+        {
+          "name": "relrec.xpt",
+          "domain": "RELREC",
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "RDOMAIN",
+            "IDVAR",
+            "IDVARVAL",
+            "RELTYPE"
+          ],
+          "row_count": 1,
+          "key_values": {
+            "STUDYID": [
+              "PILOT"
+            ],
+            "USUBJID": [
+              "SUBJ-01"
+            ],
+            "RDOMAIN": [
+              "AE"
+            ],
+            "IDVAR": [
+              "AESEQ"
+            ],
+            "IDVARVAL": [
+              "1"
+            ]
+          },
+          "sha256": "c7e2fa4275822d231f852bbd1a391b7654688653d0ed7e91ea1a2d5ef5e2ae8a",
+          "readback": "PASS"
+        },
+        {
+          "name": "lb.xpt",
+          "domain": "LB",
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "LBSEQ",
+            "LBTESTCD"
+          ],
+          "row_count": 1,
+          "key_values": {
+            "STUDYID": [
+              "PILOT"
+            ],
+            "USUBJID": [
+              "SUBJ-01"
+            ]
+          },
+          "sha256": "189a66b121d7a9166591e5c1069261468da45eef1a8140b09982e527dca28442",
+          "readback": "PASS"
+        }
+      ],
+      "expected_context_domains": [
+        "RELREC"
+      ],
+      "expected_selection_source": "reviewed workbook row, independently entered",
+      "expected_observation": null,
+      "dynamic_field": null,
+      "selection_only": true,
+      "scope_cases": [
+        {
+          "scope": "target-only",
+          "input_domains": [
+            "AE"
+          ],
+          "classification_if_missing": "DEPENDENCY_UNAVAILABLE_NOT_PASS",
+          "actual": null,
+          "status": "PENDING"
+        },
+        {
+          "scope": "mapped-context",
+          "input_domains": [
+            "AE",
+            "RELREC"
+          ],
+          "classification_if_missing": null,
+          "actual": null,
+          "status": "PENDING"
+        },
+        {
+          "scope": "full-study",
+          "input_domains": [
+            "AE",
+            "RELREC",
+            "LB"
+          ],
+          "classification_if_missing": null,
+          "actual": null,
+          "status": "PENDING"
+        }
+      ],
+      "comparison_status": "PENDING",
+      "reason": null
+    },
+    {
+      "scenario_id": "P07-3.2-SV-TV",
+      "sdtmig_version": "3.2",
+      "target_domain": "SV",
+      "related_domains": [
+        "TV"
+      ],
+      "relationship_type": "Operations.domain",
+      "evidence_refs": [
+        {
+          "sheet": "规则证据",
+          "row": 30,
+          "core_ids": [
+            "CORE-000204"
+          ]
+        }
+      ],
+      "unrelated_domains": [
+        "LB"
+      ],
+      "files": [
+        {
+          "name": "sv.xpt",
+          "domain": "SV",
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "VISITNUM",
+            "SVSTDTC"
+          ],
+          "row_count": 1,
+          "key_values": {
+            "STUDYID": [
+              "PILOT"
+            ],
+            "USUBJID": [
+              "SUBJ-01"
+            ]
+          },
+          "sha256": "c0ca1c8707f27f7c9009cf68018f38abe24d6d147286a877c512c12144c2154f",
+          "readback": "PASS"
+        },
+        {
+          "name": "tv.xpt",
+          "domain": "TV",
+          "columns": [
+            "STUDYID",
+            "DOMAIN",
+            "VISITNUM"
+          ],
+          "row_count": 1,
+          "key_values": {
+            "STUDYID": [
+              "PILOT"
+            ]
+          },
+          "sha256": "ea56a237547dd7b9d68f2db5abdceec765609c6424a9c0fa9e72ae5cdfa083d2",
+          "readback": "PASS"
+        },
+        {
+          "name": "lb.xpt",
+          "domain": "LB",
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "LBSEQ",
+            "LBTESTCD"
+          ],
+          "row_count": 1,
+          "key_values": {
+            "STUDYID": [
+              "PILOT"
+            ],
+            "USUBJID": [
+              "SUBJ-01"
+            ]
+          },
+          "sha256": "189a66b121d7a9166591e5c1069261468da45eef1a8140b09982e527dca28442",
+          "readback": "PASS"
+        }
+      ],
+      "expected_context_domains": [
+        "TV"
+      ],
+      "expected_selection_source": "reviewed workbook row, independently entered",
+      "expected_observation": {
+        "core_ids": [
+          "CORE-000204"
+        ],
+        "target_domain": "SV",
+        "usubjid": "SUBJ-01"
+      },
+      "dynamic_field": null,
+      "selection_only": false,
+      "scope_cases": [
+        {
+          "scope": "target-only",
+          "input_domains": [
+            "SV"
+          ],
+          "classification_if_missing": "DEPENDENCY_UNAVAILABLE_NOT_PASS",
+          "actual": null,
+          "status": "PENDING"
+        },
+        {
+          "scope": "mapped-context",
+          "input_domains": [
+            "SV",
+            "TV"
+          ],
+          "classification_if_missing": null,
+          "actual": null,
+          "status": "PENDING"
+        },
+        {
+          "scope": "full-study",
+          "input_domains": [
+            "SV",
+            "TV",
+            "LB"
+          ],
+          "classification_if_missing": null,
+          "actual": null,
+          "status": "PENDING"
+        }
+      ],
+      "comparison_status": "PENDING",
+      "reason": null
+    }
+  ]
+}
