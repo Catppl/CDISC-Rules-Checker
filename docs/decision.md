@@ -72,3 +72,11 @@
 [2026-12-07 gpt-6.2-sol undefined] 流程进一步明确为两套独立 JSON：`resources/sdtm-domain-dependencies.json` 由 Excel 通过 `build_domain_dependencies.py` 生成，专门供 Single Domain resolver 选择 mapped-context；`tests/fixtures/sdtm_cross_domain/global/core-index.json` 由 global manifest、CORE summary 和 coverage 生成，专门索引 full-study scenario/fixture。两者只在最终结果比较器按 revision、version、target、CORE ID 和 scenario/evidence 汇合，不能互相替代或使用同一份 domain mapping。详见规则证据计划第 18 节。
 
 [2026-12-07 gpt-6.2-sol undefined] 规则更新验证除机器可读的标准化 comparison result 外，还应生成独立的人工查看 Excel。该 XLSX 只作为展示、筛选和追溯报告，不作为 rules evidence、expected result、dependency mapping 或 core-index 的事实来源；机器 JSON/SQLite 与原生 CORE 报告仍是权威证据。报告结构和未实现状态见规则证据计划第 20 节。
+
+[2026-12-07 gpt-6.2-sol undefined] 规则更新验证采用独立的 rules-derived full-study 链：pinned rules/cache → 全量 CORE inventory/classification → full-study universe → full-study manifest/fixture → CORE run。现有 `generate_sdtm_cross_domain_global.py` 仍会从 Excel 的候选 context 生成固定 corpus，因此该实现不能作为独立 full-study 证据，计划已将其记录为待改造缺口。
+
+[2026-12-07 gpt-6.2-sol undefined] `core-index.json` 的职责收窄为 CORE ID 到实际 full-study scenario、证据和运行结果的 post-run 逻辑索引，不负责定义 full-study domain 集合，也不替代 resolver 的 `sdtm-domain-dependencies.json`。规则更新必须增加 rules snapshot 的全量 CORE completeness gate，确保每个 CORE ID 都被分类为 cross-domain、non-cross-domain、dynamic、BLOCKED 或 UNRESOLVED，不能只用 manifest 与 core-index 相等证明完整。
+
+[2026-12-07 gpt-6.2-sol undefined] 规则更新产物采用 staging → completeness/provenance/comparison/reopen checks → promotion 流程。验证完成前不得覆盖 active workbook、dependency JSON 或其他 active resource。本次只更新文档，未修改代码、CORE、rules/cache 或现有 corpus。
+
+[2026-12-07 gpt-6.2-sol undefined] 已在规则证据工作簿计划第 21.11 节固定程序、数据、staging、CORE 结果、比较报告和 promotion 清单的目录架构。`20-excel-chain` 与 `30-full-study-chain` 分开保存；`60-comparison` 只消费两条链和 target-only 结果；人工查看 Excel 放在 `70-reports`，不作为事实来源；active 资源只有在门禁通过后才从 staging promotion。

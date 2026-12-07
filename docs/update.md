@@ -202,3 +202,28 @@
 - 复核发现 manifest 的 `unmapped_evidence_rows` 不能从 CORE ID 完整性统计中排除；已将 6 条 `AP--/CORE-000235` evidence 行纳入索引，并保留其 `BLOCKED_UNMAPPED_EVIDENCE` 原因。
 - 这些 entry 没有现有 fixture scenario，因此不生成 XPT、不伪造 fixture path 或 PASS；索引标记为 `fixture_type=unmapped`，待后续补齐映射或 rule-specific recipe。
 - 修正后的索引为 114 个 unique CORE ID、5,266 个 entry，完整性检查通过；详细修正记录见对应计划的“完整性边界补充”。
+
+### [2026-12-07 gpt-6.2-sol undefined] ISSUE-2026-12-07-002 — rules 更新验证的 full-study 独立性与发布边界
+
+- 状态：已查明原因，计划已修正；代码尚未修改。
+- 问题：规则证据更新计划原先把 Excel-mapped-context 和 full-study 描述成两条独立链，但当前 `scripts/generate_sdtm_cross_domain_global.py` 也从 Excel 的“建议一并准备的候选文件”生成 global context。若 Excel 漏掉某个 dependency，mapped-context 和 full-study 可能同时漏掉，比较结果会循环自证。
+- 影响：`manifest CORE IDs == core-index CORE IDs` 只能证明 index 没有遗漏 manifest 已知内容，不能发现 rules/cache 中整条 CORE rule 未进入 Excel/manifest；`core-index.json` 若被用来决定 full-study 输入，还会混淆 post-run traceability 与 pre-run domain universe。
+- 原因依据：已核对当前 commit `07eafaf` 的 `scripts/generate_sdtm_cross_domain_global.py`（读取“建议一并准备的候选文件”）和 `scripts/build_domain_dependencies.py`（从 Excel 生成 dependency JSON）。
+- 更新建议：新增 rules-derived full-study universe/manifest，唯一输入为 pinned rules/cache、rule snapshot 和明确 fixture recipe；Excel 只生成 `sdtm-domain-dependencies.json` 与 mapped-context。`core-index.json` 改为 CORE run 后的实际 fixture/结果索引；新增 rules snapshot 全量 CORE classification gate；所有产物先写入 `build/rules-evidence/<revision>/`，完成 completeness、provenance、comparison 和 reopen 校验后才 promotion 到 active resources。
+- 计划记录：已将上述边界追加到 [规则证据工作簿生成与重新验证计划](plans/cdisc-rules-checker-rules-evidence-workbook-regeneration-plan-2026-12-07.md) 第 21 节，并明确现有 global generator 的 workbook-derived full-study 只是待改造缺口。
+- 新增测试及运行结果：本次为文档/计划修订，执行了当前实现与计划的一致性核对；未修改代码，未新增或运行软件测试。后续施工必须增加 rules snapshot 全量 CORE completeness、独立 full-study manifest、staging 不覆盖 active、promotion 前后 SHA 和 artifact reopen 测试。
+- 人工验证：未进行；当前仅完成代码阅读和计划审阅，未执行新的 rules 更新回放或 Windows 实包验证。
+- 解决日期：
+- 后续进展：待后续施工实施 rules-derived full-study generator、completeness gate 和 staging/promotion 编排；在此之前不得把当前 workbook-derived global corpus 宣称为独立 full-study 验证证据。
+
+#### [2026-12-07 gpt-6.2-sol undefined] 计划流程图补充
+
+- 已在规则证据工作簿计划第 21.9 节加入正式流程图，明确 Excel dependency chain、rules-derived full-study chain、target-only 诊断 scope、post-run core-index、normalized comparison、completeness/provenance/reopen gate 以及 staging → promotion 顺序。
+- 本次仍为文档更新，未修改代码、CORE、rules/cache 或 active resource；自动化测试和人工验证均未新增/执行。
+
+#### [2026-12-07 gpt-6.2-sol undefined] 文件夹架构补充
+
+- 已在计划第 21.11 节增加程序文件、active 资源、固定 fixture、revision staging、三种 CORE scope、比较结果、人工查看 Excel、发布门禁和 promotion 清单的目录架构图。
+- 已明确 `20-excel-chain` 与 `30-full-study-chain` 的物理分区，以及 `core-index` 位于 full-study 执行后的追溯位置；本次未创建这些计划目录，也未修改代码。
+- 新增测试及运行结果：执行 `git diff --check` 通过；未运行软件测试。
+- 人工验证：未进行；该变更为施工计划和文档架构设计。

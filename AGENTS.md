@@ -147,6 +147,14 @@ CDISC-Rules-Checker/
 
 [2026-12-07 gpt-6.2-sol undefined] 规则更新验证必须区分两套 JSON 生成链：`resources/sdtm-domain-dependencies.json` 来自 Excel，供 Single Domain resolver 选择上下文；`tests/fixtures/sdtm_cross_domain/global/core-index.json` 来自 global manifest/CORE evidence，供 full-study fixture 追溯。两者不可互相替代，最终只在结果比较阶段按共同 revision/version/target/CORE ID/scenario 键汇合。
 
+[2026-12-07 gpt-6.2-sol undefined] 规则更新流程进一步约束：full-study 的 domain universe 必须从 pinned `vendor/core` rules/cache、rule snapshot 和明确 fixture recipe 独立推导，不得从 Excel dependency mapping、`sdtm-domain-dependencies.json`、resolver 输出或 `core-index.json` 反推。当前 `generate_sdtm_cross_domain_global.py` 仍使用 Excel 候选 context 生成固定 global corpus，属于待改造缺口，不能作为独立 full-study 证据。
+
+[2026-12-07 gpt-6.2-sol undefined] `core-index.json` 只能作为 CORE ID 到实际 full-study scenario/fixture/结果的 post-run 追溯索引，不负责决定 full-study 输入或 Single Domain 依赖。规则更新前必须对 rules snapshot 中全部 CORE ID 做分类（cross-domain、non-cross-domain、dynamic、BLOCKED 或 UNRESOLVED），不得只用 manifest 与 core-index 相等作为完整性证明。
+
+[2026-12-07 gpt-6.2-sol undefined] 规则更新产物必须先写入 `build/rules-evidence/<revision>/` staging 目录；完成 completeness、provenance、target/mapped/full comparison 和 artifact reopen 校验后，才允许 promotion 覆盖 active workbook、dependency JSON、catalog 或版本化资源。生成不等于发布。
+
+[2026-12-07 gpt-6.2-sol undefined] 对规则证据工作簿计划的早期“候选关系必须人工审核后才能更新”记录，以本条及计划第 17、21 节为准：正常流程不逐条人工审核；人工只处理程序明确暴露的 BLOCKED、UNRESOLVED、UNCOVERED 或无法解释的 DIFFERENCE。每次本计划变更仍须同步更新 `docs/decision.md`、`docs/update.md` 和对应计划的施工记录。
+
 ## Git 网络权限
 
 [2026-12-06 gpt-6.2-sol undefined]
