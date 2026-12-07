@@ -1625,3 +1625,41 @@ resources/rule-evidence/index.json
 - 311 个 rules-derived expected target 没有可执行 physical fixture，不能伪造 CORE 结果，故保留 BLOCKED。补齐 fixture 后必须对受影响 scope 重新跑真实 CORE；在此之前禁止 promotion。
 - 未手工覆盖 `resources/`，未修改 vendor/core、rules/cache、生产 resolver；current pointer/active revision 保持原状。promotion 仍严格遵循已冻结的 manifest、SHA、journal 和 pointer commit point 契约。
 - Windows/package、真实 Windows CORE/SAS7BDAT、取消、GUI 和 active re-promotion 仍未完成人工验收。
+
+## 24. ALL 目标域规则的 study-presence context 增量（2026-12-07）
+
+本节是冻结版 rules-evidence 双链架构上的最小实现补充，不改变 rules snapshot 驱动的 comparison source-of-truth、Excel/full-study 两条链的独立性或 atomic promotion contract。
+
+### 24.1 需求边界
+
+当 pinned rule 的 `domains.Include = ALL`，且条件通过 `get_dataset` 检查另一个明确的数据集是否存在时，该数据集属于所有具体 target domain 运行共享的 study-presence context。例如 `CORE-000739` 的条件引用 `EX`，因此验证 DD 时也必须把 EX 作为 context 候选；它不能只因为不是 DD 的记录级 pair 而被忽略。
+
+变量级 `get_dataset` 目标（如 `EPOCH`、`MIDS`、`DOMAIN`、`POOLID`）不属于该 context。只有规则描述明确把目标称为 dataset 的条件引用才可进入此集合，避免把 CORE 内部变量语义误转成 domain dependency。
+
+### 24.2 实现链
+
+```text
+rules snapshot
+    ↓
+classification.global_context_domains
+    ↓
+candidate workbook / 规则快照 / 全局上下文domain
+    ↓
+Excel dependency builder
+    ↓
+每个 SDTMIG 版本的每个单域目标 related[kind=study-presence]
+    ↓
+single-domain resolver 自动选择可用 context 文件
+```
+
+- `src/cdisc_rules_checker/rules_snapshot.py` 从 ALL 规则的条件级 dataset 引用生成 `global_context_domains`，并将有此依赖的规则标记为 `CROSS_DOMAIN_EVIDENCE` / `comparison_eligible=true`；同时把该域并入 `related_domains`，供已有 full-study metadata 链复用。
+- `scripts/rules_evidence_workbook.py` 在机器生成的 `规则快照` sheet 增加“全局上下文domain”列；旧 `规则证据` 和 `单域建议` 人工基线不被覆盖或臆造新 evidence 行。
+- `scripts/build_domain_dependencies.py` 从候选 workbook 的规则快照读取全局 context，按 SDTMIG 版本合并到每个 `单域建议` target 的 `related`；同时在 JSON 的 `study_presence_context` 中保留 CORE ID provenance。
+- resolver 不需要新增规则解析逻辑：它继续消费 dependency JSON；因此 active 应用只有在该 candidate 经过完整 staging gates 并 atomic promotion 后才会获得新映射。
+
+### 24.3 验证结果与发布边界
+
+- fixed v1.0.0 snapshot 的 staging candidate 识别出 DM、EX、TM、TS 等真实 study-presence context；`CORE-000739` 在 3.2/3.3/3.4 均记录 EX。
+- staging dependency JSON 的 DD 在 3.2/3.3/3.4 均包含 `EX`，其 kind 为 `study-presence`，CORE ID 为 `CORE-000739`；resolver catalog regression 已确认 DD + EX 会被选入 context。
+- 新增 snapshot、workbook reopen、dependency builder 和 resolver 回归；focused tests `16/16 PASS`，`ruff`、compileall、`git diff --check` PASS。
+- 本次未重跑完整 CORE，未覆盖 active `resources/`，未切换 current pointer。新增 ALL 规则会扩大 comparison/evidence universe；必须在 staging 重新生成受影响 artifact，完成 comparison/completeness/reopen/promotion gates 后才能发布，不能以 staging JSON 直接作为 current。

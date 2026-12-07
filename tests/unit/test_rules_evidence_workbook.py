@@ -49,6 +49,7 @@ class RulesEvidenceWorkbookTests(unittest.TestCase):
                                 "comparison_eligible": True,
                                 "target_domain_pattern": "DS",
                                 "related_domains": ["DM"],
+                                "global_context_domains": ["EX"],
                                 "dynamic_markers": [],
                                 "reason": "static dataset dependency",
                             },
@@ -88,6 +89,10 @@ class RulesEvidenceWorkbookTests(unittest.TestCase):
                 self.assertIn("校验汇总", reopened.sheetnames)
                 self.assertEqual(reopened["说明与来源"]["C8"].value, "r1")
                 self.assertEqual(reopened["规则快照"].max_row, 3)
+                snapshot_rows = list(
+                    reopened["规则快照"].iter_rows(min_row=2, values_only=True)
+                )
+                self.assertEqual(snapshot_rows[0][7], "EX")
                 exception_values = [
                     row[0].value for row in reopened["自动异常"].iter_rows(min_row=2)
                 ]

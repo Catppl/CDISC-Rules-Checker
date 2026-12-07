@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -23,6 +24,12 @@ DYNAMIC_MARKERS = (
     "STUDY DOMAIN",
     "DOMAIN_INVENTORY",
 )
+
+# ``get_dataset`` is also used by CORE rules to inspect variables.  Only
+# retain a condition target as a study-context domain when the rule text
+# explicitly describes that target as a dataset.  This keeps values such as
+# EPOCH, MIDS, DOMAIN and POOLID from becoming false domain dependencies.
+_DATASET_REFERENCE = re.compile(r"\b([A-Z][A-Z0-9-]*)\s+dataset\b", re.IGNORECASE)
 
 
 def canonical_json(value: object) -> bytes:
@@ -119,6 +126,52 @@ def _related_domains(rule: Mapping[str, Any]) -> tuple[str, ...]:
     return tuple(sorted(related))
 
 
+def _condition_dataset_domains(rule: Mapping[str, Any]) -> tuple[str, ...]:
+    """Extract study-context domains mentioned by ``get_dataset`` conditions.
+
+    ``datasets`` is the structural dependency field used by older rules.  A
+    small but important class of study-wide rules instead declares
+    ``domains.Include = ALL`` and checks whether another dataset is present,
+    for example CORE-000739 checking for EX.  CORE also uses ``get_dataset``
+    for variables, so the target alone is not sufficient evidence.  Require
+    the rule description to call the target a dataset and restrict extraction
+    to the ALL target scope.
+    """
+
+    included = _domains(rule)
+    if "ALL" not in included:
+        return ()
+    conditions = rule.get("conditions") or rule.get("Conditions")
+    if conditions is None:
+        return ()
+    description = _text(rule.get("description") or rule.get("Description"))
+    described_datasets = {
+        match.group(1).upper() for match in _DATASET_REFERENCE.finditer(description)
+    }
+    if not described_datasets:
+        return ()
+    found: set[str] = set()
+
+    def visit(value: object) -> None:
+        if isinstance(value, Mapping):
+            if _text(value.get("name") or value.get("Name")).lower() == "get_dataset":
+                target_value = value.get("value") or value.get("Value")
+                if isinstance(target_value, Mapping):
+                    target = _text(
+                        target_value.get("target") or target_value.get("Target")
+                    ).upper()
+                    if target in described_datasets:
+                        found.add(target)
+            for child in value.values():
+                visit(child)
+        elif isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
+            for child in value:
+                visit(child)
+
+    visit(conditions)
+    return tuple(sorted(found))
+
+
 def _dynamic_markers(rule: Mapping[str, Any]) -> tuple[str, ...]:
     serialized = json.dumps(
         rule, ensure_ascii=False, sort_keys=True, default=str
@@ -143,12 +196,14 @@ def classify_rule(
     target_domains = _domains(rule)
     excluded_domains = _excluded_domains(rule)
     related_domains = _related_domains(rule)
+    global_context_domains = _condition_dataset_domains(rule)
+    all_related_domains = tuple(sorted(set(related_domains) | set(global_context_domains)))
     markers = _dynamic_markers(rule)
     has_datasets = bool(rule.get("datasets") or rule.get("Datasets"))
     exact_self_reference = (
         bool(target_domains)
         and not markers
-        and all(domain in target_domains for domain in related_domains)
+        and all(domain in target_domains for domain in all_related_domains)
         and all(
             domain and not domain.endswith("--") and domain != "ALL"
             for domain in target_domains
@@ -170,9 +225,16 @@ def classify_rule(
     elif has_datasets and not target_domains and not excluded_domains:
         classification = "BLOCKED"
         reason = "Cross-domain rule has no target domain pattern."
-    elif related_domains:
+    elif all_related_domains:
         classification = "CROSS_DOMAIN_EVIDENCE"
-        reason = "Rule declares a static dataset dependency."
+        if global_context_domains:
+            reason = (
+                "ALL-target rule declares condition-level study context dataset(s): "
+                + ", ".join(global_context_domains)
+                + "."
+            )
+        else:
+            reason = "Rule declares a static dataset dependency."
     else:
         classification = "NON_CROSS_DOMAIN"
         reason = "No cross-domain dataset or dynamic dependency structure found."
@@ -190,7 +252,8 @@ def classify_rule(
         "target_domain_pattern": target_pattern,
         "target_domains": list(target_domains),
         "domain_exclusions": list(excluded_domains),
-        "related_domains": list(related_domains),
+        "related_domains": list(all_related_domains),
+        "global_context_domains": list(global_context_domains),
         "dynamic_markers": list(markers),
         "comparison_eligible": classification in {"CROSS_DOMAIN_EVIDENCE", "DYNAMIC"},
     }

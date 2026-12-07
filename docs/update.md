@@ -702,3 +702,26 @@
 - 已发布证据处置：本次确认旧 promoted evidence 曾把部分 `EXECUTION ERROR` 错误归类为 `EXPECTED_CONTEXT_DIFFERENCE`，因此记录为 `previous promoted validation evidence was invalidated by comparator bug`。没有手工覆盖 `resources/`，没有修改 vendor/core、rules/cache 或生产 resolver，也没有重新 promotion；current pointer/active revision 保持原状，直到新的 completeness/comparison gates 解除 990 个 blocker。
 - 人工验证：未完成；Windows/package、真实 Windows CORE、SAS7BDAT、取消、GUI 和 active re-promotion 仍需独立验收。
 - 解决日期：2026-12-07
+
+### [2026-12-07 gpt-6.2-sol undefined] ISSUE-2026-12-07-042 — DD 单域验证未自动载入 EX，CORE-000739 报告缺少 EX
+
+- 状态：只读调查完成，未修改代码或 active resource。
+- 现象：选择 DD 作为 target 时，当前单域映射自动选择 DM、SV、TA、TV；SDTMIG 3.4 另选择 RELREC，但没有自动选择 EX。若输入 scope 中没有 EX，CORE 会报告 `CORE-000739` 缺少 EX。
+- 规则事实：该规则的完整 CORE ID 是 `CORE-000739`（用户所称 CORE-00739 为省略前导零的写法）。固定 rules snapshot 的 3.2/3.3/3.4 定义均为 `domains.Include=["ALL"]`，条件为 `get_dataset` 对 EX 执行 `not_exists`，描述为“Raise an error when EX dataset is not present”，并标记 `executability=partially executable - possible overreporting`。它不是 DD → EX 的记录级 cross-domain pair，而是面向整个 study 的 domain-presence check。
+- 当前分类原因：`src/cdisc_rules_checker/rules_snapshot.py` 的分类器主要从 `datasets` 结构字段推导 related domain；CORE-000739 没有 `datasets`，EX 只出现在 condition 的 `get_dataset` 参数中，因此被分类为 `NON_CROSS_DOMAIN`、`comparison_eligible=false`。它没有进入 `规则证据`，也没有进入 DD 的 dependency JSON。
+- 当前映射证据：active `resources/SDTMIG_CrossDomain_Rule_Evidence.xlsx` 的 DD 行写明“缓存未列出显式跨域文件”，3.2/3.3 为 `DM, SV, TA, TV`，3.4 为 `DM, RELREC, SV, TA, TV`；active `resources/sdtm-domain-dependencies.json` 的 DD `related` 集合与此一致，均不含 EX。该 JSON 不是漏读 EX 文件，而是按当前 workbook 映射生成的结果。
+- 运行时原因：`resolve_preview()` 只自动选择 dependency catalog 的 `related` 域；它不会从 CORE rule condition 反向解析 `get_dataset(EX)`。因此单域 CORE scope 中没有 EX 时，CORE 只能把“当前传入 scope 没有 EX”解释为缺失。即使完整 study 文件夹中存在 EX，只要没有传给这次单域运行，CORE-000739 仍可能出现。
+- 处理建议：当前不要把 EX 直接伪装成 DD 的普通 cross-domain 依赖。正确的后续方案是把这类 `get_dataset`/study-inventory 规则单独建模为“全 study presence context”，在运行前提示或自动纳入适用 study-level domain，而不是只给 DD 增加 EX。短期用户可在单域页手动勾选 EX；若 EX 确实不适用于该 study，需按 CORE 原生提示由用户解释，不应把该结果误判为 DD 业务关系错误。
+- 自动化验收建议：新增规则分类测试，确认含 `get_dataset` 的 domain-presence rule 不再静默落入 `NON_CROSS_DOMAIN`；新增 resolver 测试，区分“target-specific related domain”与“study-presence context”；用 DD + EX 的真实 CORE 对照验证有 EX 时不报告缺失、DD-only scope 保留明确的 context limitation。未获授权前不实施这些代码修改。
+- 人工验证：本次未进行 GUI 或真实 study 人工复核；以上结论来自固定 rules snapshot、workbook、dependency JSON 和 resolver 源码的只读核对。
+- 解决日期：2026-12-07
+
+### [2026-12-07 gpt-6.2-sol undefined] ISSUE-2026-12-07-042 后续 — ALL 目标域规则的条件级 study context 未传播到单域依赖
+
+- **状态**：代码已完成最小修正并在 staging 验证；active resources/current pointer 未重新 promotion。
+- **原因**：`CORE-000739` 在 `domains.Include = ALL` 下通过 `conditions → get_dataset(target=EX)` 判断 EX 是否存在，而不是通过旧 `datasets` 字段声明静态依赖。原分类只读取 `datasets`，因此将该规则分类为 `NON_CROSS_DOMAIN`，candidate dependency JSON 没有把 EX 传给 DD 等目标域。
+- **解决办法**：rules snapshot 分类新增 `global_context_domains`。仅对 `Include=ALL` 且规则描述明确把 `get_dataset` 目标称为“dataset”的条件引用提取 study context；当前 revision 识别出 DM、EX、TM、TS，不会把 `EPOCH`、`MIDS`、`DOMAIN`、`POOLID` 等变量误当作 domain。候选 workbook 的 `规则快照` 增加“全局上下文domain”列；dependency builder 将这些域以 `kind=study-presence` 合并到该 SDTMIG 版本每一个 `单域建议` 目标的 `related` 中。
+- **可见结果**：在 staging 生成的 dependency JSON 中，3.2/3.3/3.4 的 DD 均包含 `EX: {kind: study-presence, core_ids: [CORE-000739]}`。因此选择 DD 且目录中存在 EX 时，resolver 会将 EX 作为 context 一起传入 CORE；若目录缺 EX，仍按 study presence 规则提示缺少 context，不会伪造通过。
+- **新增测试**：rules snapshot 的 ALL/条件级 dataset 提取与变量排除；候选 workbook 列与 reopen；dependency builder 的全目标域 study-presence 合并；resolver 使用生成的 DD→EX catalog。focused tests `16/16 PASS`；`ruff`、compileall、`git diff --check` PASS。
+- **验证范围**：使用固定 v1.0.0 snapshot 生成 staging candidate/dependency JSON；未重新执行完整 CORE，也未修改 vendor/core、rules/cache、active workbook 或 `resources/sdtm-domain-dependencies.json`。由于新增的 CORE-000739/DM/TM/TS 全目标域 comparison/evidence 影响 rules-derived universe，后续必须按 frozen staging gates 重新生成和验证受影响证据，完成后才可 promotion。
+- **人工验证**：未完成；Windows/package、GUI 和 active re-promotion 仍需单独验收。

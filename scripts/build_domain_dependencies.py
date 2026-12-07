@@ -92,6 +92,19 @@ def export(
             if len(row) > 1 and row[1]
         ]
         versions: dict[str, dict[str, object]] = {}
+        study_presence_context: dict[str, dict[str, set[str]]] = {}
+        if "规则快照" in workbook.sheetnames:
+            for row in workbook["规则快照"].iter_rows(min_row=2, values_only=True):
+                if len(row) < 8 or not row[0] or not row[1] or not row[7]:
+                    continue
+                version = str(row[0]).strip()
+                core_id = str(row[1]).strip()
+                for domain in str(row[7]).split(","):
+                    domain = domain.strip().upper()
+                    if domain:
+                        study_presence_context.setdefault(version, {}).setdefault(
+                            domain, set()
+                        ).add(core_id)
         guidance_covered: list[dict[str, object]] = []
         if "自动覆盖" in workbook.sheetnames:
             for row in workbook["自动覆盖"].iter_rows(min_row=2, values_only=True):
@@ -131,6 +144,26 @@ def export(
                     }
                 )
                 related[candidate] = {"kind": kind, "core_ids": ids}
+            for candidate, core_ids in sorted(
+                study_presence_context.get(str(version), {}).items()
+            ):
+                existing = related.get(candidate)
+                if existing is None:
+                    related[candidate] = {
+                        "kind": "study-presence",
+                        "core_ids": sorted(core_ids),
+                    }
+                else:
+                    existing_kinds = {
+                        value.strip()
+                        for value in str(existing.get("kind", "")).split("+")
+                        if value.strip()
+                    }
+                    existing_kinds.add("study-presence")
+                    existing["kind"] = "+".join(sorted(existing_kinds))
+                    existing["core_ids"] = sorted(
+                        set(existing.get("core_ids", [])) | core_ids
+                    )
             versions.setdefault(str(version), {})[str(domain)] = {
                 "related": related,
                 "dynamic": str(dynamic or "").startswith("是"),
@@ -147,6 +180,13 @@ def export(
         "source_workbook_sha256": actual_sha256,
         "generated_by": "scripts/build_domain_dependencies.py",
         "guidance_covered": guidance_covered,
+        "study_presence_context": {
+            version: {
+                domain: sorted(core_ids)
+                for domain, core_ids in sorted(domains.items())
+            }
+            for version, domains in sorted(study_presence_context.items())
+        },
         "versions": versions,
     }
     output_path.parent.mkdir(parents=True, exist_ok=True)

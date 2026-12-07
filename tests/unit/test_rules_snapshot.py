@@ -98,6 +98,54 @@ class RulesSnapshotTests(unittest.TestCase):
         self.assertFalse(entry["comparison_eligible"])
         self.assertEqual(entry["reason"], "Dataset references only the target domain.")
 
+    def test_all_target_rule_exposes_condition_dataset_as_global_context(self) -> None:
+        snapshot = build_snapshot(
+            {
+                "3.4": [
+                    _rule(
+                        "CORE-000739",
+                        domains={"Include": ["ALL"]},
+                        description="Raise an error when EX dataset is not present.",
+                        conditions={
+                            "all": [
+                                {
+                                    "name": "get_dataset",
+                                    "operator": "not_exists",
+                                    "value": {"target": "EX"},
+                                }
+                            ]
+                        },
+                    ),
+                    _rule(
+                        "CORE-VARIABLE",
+                        domains={"Include": ["ALL"]},
+                        description="Raise an error when EPOCH is not present.",
+                        conditions={
+                            "all": [
+                                {
+                                    "name": "get_dataset",
+                                    "operator": "not_exists",
+                                    "value": {"target": "EPOCH"},
+                                }
+                            ]
+                        },
+                    ),
+                ]
+            },
+            rules_revision="r1",
+            source={},
+        )
+        entries = {
+            entry["core_id"]: entry
+            for entry in build_classification(snapshot)["entries"]
+        }
+        self.assertEqual(entries["CORE-000739"]["classification"], "CROSS_DOMAIN_EVIDENCE")
+        self.assertTrue(entries["CORE-000739"]["comparison_eligible"])
+        self.assertEqual(entries["CORE-000739"]["global_context_domains"], ["EX"])
+        self.assertEqual(entries["CORE-000739"]["related_domains"], ["EX"])
+        self.assertEqual(entries["CORE-VARIABLE"]["global_context_domains"], [])
+        self.assertEqual(entries["CORE-VARIABLE"]["classification"], "NON_CROSS_DOMAIN")
+
     def test_duplicate_core_id_and_missing_core_id_fail_closed(self) -> None:
         with self.assertRaisesRegex(ValueError, "Duplicate CORE ID"):
             build_snapshot(

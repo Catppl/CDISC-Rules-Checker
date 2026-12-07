@@ -65,6 +65,36 @@ class _DomainFixtures(unittest.TestCase):
 
 
 class DomainValidationTests(_DomainFixtures):
+    def test_all_target_study_context_is_available_to_dd(self) -> None:
+        dd, ex = self.files("dd.xpt", "ex.xpt")
+        catalog = DependencyCatalog(
+            "r1",
+            {
+                "3.4": {
+                    "DD": {
+                        "related": {
+                            "EX": {
+                                "kind": "study-presence",
+                                "core_ids": ["CORE-000739"],
+                            }
+                        }
+                    }
+                }
+            },
+        )
+        preview = resolve_preview(
+            self.study,
+            "3.4",
+            "DD",
+            catalog,
+            "r1",
+            lambda *_: set(),
+        )
+        self.assertEqual(preview.target, "DD")
+        self.assertIn("EX", preview.related)
+        self.assertEqual(dict(preview.available)["EX"], (ex,))
+        self.assertEqual(dict(preview.available)["DD"], (dd,))
+
     def test_associations_vary_by_sdtmig_and_keep_rule_evidence(self) -> None:
         self.files(
             "ae.xpt",
