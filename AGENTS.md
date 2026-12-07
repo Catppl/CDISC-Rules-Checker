@@ -159,7 +159,9 @@ CDISC-Rules-Checker/
 
 [2026-12-07 gpt-6.2-sol undefined] rules revision 必须作为一个完整 artifact set promotion。`promotion-manifest.json` 是权威 release contract，列出 required/optional artifact、source/destination、expected SHA-256 和 role；所有 revision artifact 与 active compatibility path 校验完成后，才允许原子切换 `resources/rule-evidence/index.json`。pointer switch 是最终 commit point；切换前失败必须保持旧 revision 并恢复旧 active path，禁止混合 revision。
 
-[2026-12-07 gpt-6.2-sol undefined] promotion 还必须支持 crash recovery：下一次 promotion 或应用读取 active compatibility files 前，检查 `promotion-journal.json`；未完成的 active replacement 必须根据备份幂等恢复旧文件并校验旧 SHA，状态矛盾或备份缺失时停止为 `RECOVERY_BLOCKED`。`promotion-manifest.json` 不得把自身 SHA 写入自己的 artifact 清单，也不得形成与 result 的循环哈希；正式链固定为 `manifest → result → index`。
+[2026-12-07 gpt-6.2-sol undefined] promotion 还必须支持 crash recovery：下一次 promotion 或应用读取 active compatibility files 前，检查 `promotion-journal.json`；仅当 `index.json` pointer 仍为 old revision 时，未完成的 active replacement 才根据备份幂等恢复旧文件并校验旧 SHA；pointer 已为 new revision 时必须 roll forward/reconcile，不得 rollback。状态矛盾或备份缺失时停止为 `RECOVERY_BLOCKED`。`promotion-manifest.json` 不得把自身 SHA 写入自己的 artifact 清单，也不得形成与 result 的循环哈希；正式链固定为 `manifest → result → index`。
+
+[2026-12-07 gpt-6.2-sol undefined] `resources/rule-evidence/index.json` 是 promotion 的唯一 commit authority：pointer 仍为 old revision 时才允许 rollback；pointer 已切到 new revision 即视为已提交，即使 journal 尚未写成 `COMMITTED` 也只能 roll forward/reconcile，禁止恢复旧 active compatibility files 或回切旧 pointer。pointer 缺失、损坏或无法匹配 old/new revision 时进入 `RECOVERY_BLOCKED`。
 
 ## Git 网络权限
 

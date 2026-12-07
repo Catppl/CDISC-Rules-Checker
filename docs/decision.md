@@ -88,3 +88,5 @@
 [2026-12-07 gpt-6.2-sol undefined] 补充 promotion crash recovery：`promotion-journal.json` 必须记录 active path 旧/新 SHA、备份和替换状态；下一次 promotion 或应用读取 active compatibility files 前，发现 `PREPARING_ACTIVE`/`ACTIVE_REPLACEMENT` 等未完成状态且 pointer 仍为旧 revision 时，必须先幂等恢复旧文件、校验旧 SHA，再清理 incomplete marker。备份缺失或状态矛盾时进入 `RECOVERY_BLOCKED`，不得猜测修复。
 
 [2026-12-07 gpt-6.2-sol undefined] 明确 promotion manifest 的哈希为单向链：manifest 不在自己的 artifact 清单中记录自身 SHA，也不把 result SHA 写回 manifest；由 `promotion-result.json` 记录外部计算的 `promotion_manifest_sha256`，最终 `index.json` 记录 manifest/result SHA 和 `promotion_state`。哈希关系为 `manifest → result → index`。
+
+[2026-12-07 gpt-6.2-sol undefined] 进一步明确 `resources/rule-evidence/index.json` 是 promotion 的唯一 commit authority。若 pointer 仍指向 old revision，未完成的 active replacement 才允许 rollback；若 pointer 已切换到 new revision，则 promotion 已提交，即使 journal 尚未标记 `COMMITTED`，也必须 roll forward/reconcile journal，不得恢复旧 active compatibility files 或把 pointer 改回 old revision。pointer 缺失、损坏或无法匹配 old/new revision 时进入 `RECOVERY_BLOCKED`。

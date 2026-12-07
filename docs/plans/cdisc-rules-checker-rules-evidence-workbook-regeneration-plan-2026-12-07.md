@@ -292,7 +292,7 @@ Excel chain 采用精细的 target → related domain 推导；full-study chain 
 5. 将 revision-specific artifact 写入 `resources/rule-evidence/<revision>/`，包括 workbook、dependency JSON、catalog、rules snapshot、validation summary、comparison summary、post-run core-index、regression manifest、promotion manifest 和 `promotion-result.json`（初始状态 `READY_TO_COMMIT`）；写入后逐项校验 destination SHA；
 6. 在更新 active compatibility files 前先检查并处理未完成的 `promotion-journal.json`；确认没有未恢复事务后，使用 `temporary file → validate → atomic replace`，并在 journal 中逐项记录备份、旧 SHA、新 SHA 和替换状态。如任一替换失败，必须按 promotion journal 恢复旧 active compatibility files，再将 promotion 标记为 `FAILED`；
 7. 再次验证整套正式 artifact：所有 current candidate 的 `rules_revision`、SHA、source pipeline、core-index、regression manifest 和 promotion manifest 互相一致；在此之前 `resources/rule-evidence/index.json` 仍保持旧 revision；
-8. `resources/rule-evidence/index.json` 的 pointer switch 是本次 promotion 的最终 commit point。只有第 1–7 步全部成功后，才用临时 index + SHA 校验 + 原子替换更新 `active_revision` 及所有 current artifact paths；
+8. `resources/rule-evidence/index.json` 是 current revision 的唯一 commit authority；其 pointer switch 是本次 promotion 的最终 commit point。只有第 1–7 步全部成功后，才用临时 index + SHA 校验 + 原子替换更新 `active_revision` 及所有 current artifact paths；
 9. pointer 切换前任一步失败时：`promotion=FAILED`、current pointer 保持旧 revision、旧 active revision 继续可用，不允许留下被默认查询/运行流程视为 current 的混合 revision；
 10. `promotion-result.json` 必须在 pointer switch 前已写入并校验，记录 manifest SHA、全部 promoted artifact SHA、预定 commit point 和 promotion decision；pointer switch 时在新 `index.json` 中以 `promotion_state=PROMOTED`、commit point 和 result SHA 一并提交，因此 pointer 成功后不再依赖额外的必需写入；不得把后续观察错误静默改写为未发布；
 11. `query_sdtm_cross_domain_core_index.py` 默认读取 `resources/rule-evidence/index.json` 指向的 current core-index，并通过 `--index` 支持历史 revision 查询；不得默认固定读取上一版 `tests/fixtures/sdtm_cross_domain/global/core-index.json`；
@@ -995,7 +995,7 @@ old active revision = usable
 
 #### 21.6.3 current pointer 的完整引用集合
 
-`resources/rule-evidence/index.json` 是唯一 current revision 入口，必须从同一 promotion manifest 解析并引用整套 current artifact：
+`resources/rule-evidence/index.json` 是唯一 current revision 入口和 commit authority，必须从同一 promotion manifest 解析并引用整套 current artifact：
 
 ```json
 {
@@ -1043,31 +1043,51 @@ old active revision = usable
 - 每个 active compatibility path 的旧文件路径/备份路径/旧 SHA、新 SHA、替换状态；
 - journal 自身的更新时间和最后一个已完成步骤。
 
+`resources/rule-evidence/index.json` 是唯一 commit authority。journal 状态、compatibility files 的最后修改时间、revision 目录是否存在，都不能取代 pointer 对 current revision 的判断。
+
 在下一次 promotion 开始前，以及应用/默认查询流程准备读取 active compatibility files 前，必须先检查是否存在未完成 journal：
 
 ```text
 检查 promotion-journal.json
         ↓
-state ∈ {PREPARING_ACTIVE, ACTIVE_REPLACEMENT, READY_TO_COMMIT}
-且 index.json 仍指向 old revision
-        ↓
-按旧文件备份恢复全部 active compatibility files
-        ↓
-校验旧文件 SHA 与 old revision/index 一致
-        ↓
-写入 RECOVERED，清理 incomplete marker
-        ↓
-才允许下一次 promotion 或正常读取
+读取 index.json 的 active_revision
+        ├── pointer = old revision
+        │       ↓
+        │   state ∈ {PREPARING_ACTIVE, ACTIVE_REPLACEMENT, READY_TO_COMMIT}
+        │       ↓
+        │   按旧文件备份恢复全部 active compatibility files
+        │       ↓
+        │   校验旧文件 SHA 与 old revision/index 一致
+        │       ↓
+        │   写入 RECOVERED，清理 incomplete marker
+        │
+        └── pointer = new revision
+                ↓
+            promotion 已提交，不得 rollback
+                ↓
+            校验 new revision 全部 artifact、manifest/result SHA 和 current pointer
+                ↓
+            补写/重建 journal 为 COMMITTED，或报告 POST_COMMIT_RECONCILIATION_REQUIRED
 ```
+
+pointer 状态是唯一分流条件：
+
+- **pointer 仍指向 old revision**：promotion 尚未提交，允许 rollback；只恢复旧 active compatibility files，不把新 revision 设为 current；
+- **pointer 已切换到 new revision**：promotion 已提交，即使进程在 journal 标记 `COMMITTED` 前崩溃，也只能 roll forward/reconcile；不得恢复旧 active compatibility files，也不得把 pointer 改回 old revision；
+- **pointer 缺失、损坏或既不匹配 old/new revision**：进入 `RECOVERY_BLOCKED`，停止默认读取和下一次 promotion，不得猜测 current revision。
 
 恢复要求：
 
 - 恢复必须是幂等的；重复启动/重复恢复不会破坏已恢复的旧文件；
 - 旧备份缺失、旧 SHA 不匹配或 journal 与 pointer 状态矛盾时，不得猜测修复，必须停止并报告 `RECOVERY_BLOCKED`，保持 active 读取受保护；
-- 只有 `index.json` 已经成功切换到 new revision 且 journal 为 `COMMITTED` 时，才把 promotion 视为已提交；pointer 仍为 old revision 时，任何 `ACTIVE_REPLACEMENT` 都视为未提交事务；
+- 只要 `index.json` 已经成功切换到 new revision，promotion 就已经提交；journal 是否已经写成 `COMMITTED` 只表示 journal 是否完成，不影响 commit authority。pointer 仍为 old revision 时，任何 `ACTIVE_REPLACEMENT` 都视为未提交事务并允许 rollback；
 - crash recovery 不得把新 revision 的半套 compatibility files 当作 current，也不得删除历史 revision-specific artifacts。
 
-相应测试必须模拟进程在 workbook 替换后、dependency JSON 替换前被强制终止，下一次启动验证自动恢复旧 active 文件、旧 pointer、旧 SHA 和旧 revision 可用；还要覆盖 journal 损坏/备份缺失时的 `RECOVERY_BLOCKED`。
+相应测试必须覆盖：
+
+- 进程在 workbook 替换后、dependency JSON 替换前被强制终止，且 pointer 仍为 old revision：下一次启动 rollback，恢复旧 active 文件、旧 pointer、旧 SHA 和旧 revision 可用；
+- 进程在 pointer 已切换到 new revision、journal 尚未标记 `COMMITTED` 时被强制终止：下一次启动不得 rollback，必须校验 new artifact 并 roll forward/reconcile journal；
+- journal 损坏、备份缺失、pointer 缺失或 old/new 不匹配时进入 `RECOVERY_BLOCKED`。
 
 ### 21.7 旧计划文本的适用性说明
 
@@ -1336,3 +1356,7 @@ resources/rule-evidence/index.json
 ### 21.15 promotion 边界补充记录
 
 [2026-12-07 gpt-6.2-sol undefined] 根据最新审阅补充两项边界：`promotion-journal.json` 必须支持进程崩溃/断电后的下一次启动恢复，未提交且 pointer 仍为旧 revision 时先恢复全部旧 active compatibility files；`promotion-manifest.json` 不得在自身 artifacts 中记录自身 SHA，也不得与 result 互相哈希，正式哈希链固定为 `manifest → result → index`。本次仅更新文档，未实施 promotion code、未修改 active resource、未运行 rules regeneration 或人工验证。
+
+### 21.16 commit authority 修订记录
+
+[2026-12-07 gpt-6.2-sol undefined] 明确 `resources/rule-evidence/index.json` 是唯一 commit authority。pointer 仍指向 old revision 时，未完成 promotion 才允许 rollback；pointer 已切换到 new revision 时，promotion 已经 committed，即使进程在 journal 标记 `COMMITTED` 前崩溃，也只能校验新 artifact 并 roll forward/reconcile journal，绝不能恢复旧 active compatibility files 或回切旧 pointer。pointer 缺失、损坏或无法匹配时进入 `RECOVERY_BLOCKED`。本次仅更新文档，未实施代码、未修改 active resource、未运行 rules regeneration 或人工验证。

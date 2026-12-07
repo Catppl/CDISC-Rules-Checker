@@ -263,6 +263,12 @@
 - 新增测试要求：强制终止发生在 workbook 替换后、dependency JSON 替换前时，下一次启动必须恢复旧 active revision；另测备份缺失、journal 损坏、manifest 自哈希循环和 no-mixed-revision。
 - 本轮仍仅更新文档，未实施 promotion code、未修改 active resource、未运行 rules regeneration 或人工验证。
 
+#### [2026-12-07 gpt-6.2-sol undefined] ISSUE-2026-12-07-003 补充：pointer 是唯一 commit authority
+
+- 已明确 `resources/rule-evidence/index.json` 是唯一 commit authority；journal 状态、revision 目录是否存在或 compatibility file 的修改时间都不能决定 current revision。
+- pointer 仍指向 old revision 时，未完成 promotion 才允许 rollback；pointer 已切换到 new revision 时，promotion 已经 committed，即使 journal 尚未写成 `COMMITTED`，也只能校验新 artifact 并 roll forward/reconcile journal，严禁恢复旧 active compatibility files 或把 pointer 改回旧 revision。
+- 新增测试要求：模拟 pointer 已切换但进程在 journal 标记 `COMMITTED` 前崩溃，下一次启动必须保留 new revision 并完成 reconcile；同时覆盖 pointer 缺失/损坏和 old/new 不匹配的 `RECOVERY_BLOCKED`。
+
 #### [2026-12-07 gpt-6.2-sol undefined] 本轮 promotion 文档校验结果
 
 - `git diff --check` 已通过。
