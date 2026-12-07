@@ -157,6 +157,8 @@ CDISC-Rules-Checker/
 
 [2026-12-07 gpt-6.2-sol undefined] 施工前新增五项强制边界已写入规则证据计划第 21.12 节：正式执行契约只采用新双链流程；comparison rule set 必须来自 rules snapshot/classification，不得来自 Excel evidence；Excel chain 与 rules-derived full-study chain 不得共享 domain 推导业务函数；generator 必须支持显式 staging 输入/输出 CLI；promotion 后由 `resources/rule-evidence/index.json` 指向 current core-index、regression manifest 和 active revision，历史 global corpus 不得静默覆盖。
 
+[2026-12-07 gpt-6.2-sol undefined] rules revision 必须作为一个完整 artifact set promotion。`promotion-manifest.json` 是权威 release contract，列出 required/optional artifact、source/destination、expected SHA-256 和 role；所有 revision artifact 与 active compatibility path 校验完成后，才允许原子切换 `resources/rule-evidence/index.json`。pointer switch 是最终 commit point；切换前失败必须保持旧 revision 并恢复旧 active path，禁止混合 revision。
+
 ## Git 网络权限
 
 [2026-12-06 gpt-6.2-sol undefined]

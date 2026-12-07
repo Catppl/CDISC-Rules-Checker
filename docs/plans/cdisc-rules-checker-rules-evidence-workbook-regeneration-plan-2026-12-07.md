@@ -139,7 +139,11 @@ resources/rule-evidence/
     ├── core-rules-snapshot.json
     ├── rules-diff.json
     ├── ~~review-status.json~~
-    └── validation-summary.json
+    ├── validation-summary.json
+    ├── core-index.json
+    ├── full-study-manifest.json
+    ├── promotion-manifest.json
+    └── promotion-result.json
 ```
 
 现有路径继续作为应用兼容入口：
@@ -282,13 +286,18 @@ Excel chain 采用精细的 target → related domain 推导；full-study chain 
 ### 阶段 F：门禁、promotion 和 current pointer
 
 1. 在 `build/rules-evidence/<revision>/80-gates/` 检查 rules snapshot completeness、两个 source pipeline、canonical comparison set、所有 artifact SHA 和 XLSX/JSON/SQLite reopen；
-2. 失败项留在 staging，状态为 `BLOCKED`、`UNRESOLVED`、`UNCOVERED` 或 `DIFFERENCE`，不覆盖 active；
-3. 全部门禁通过后，将 revision snapshot、candidate workbook、dependency JSON、catalog、comparison summary 和 post-run core-index 写入 `resources/rule-evidence/<revision>/`；
-4. 更新 `resources/rule-evidence/index.json` 的 `active_revision` 和 repo-relative `core_index_path`、`regression_manifest_path`、各文件 SHA；
-5. 更新 active compatibility paths（workbook、dependency JSON、catalog）时使用临时文件 + SHA 校验 + 原子替换；
-6. `query_sdtm_cross_domain_core_index.py` 默认读取 `resources/rule-evidence/index.json` 指向的 current core-index，并通过 `--index` 支持历史 revision 查询；不得默认固定读取上一版 `tests/fixtures/sdtm_cross_domain/global/core-index.json`；
-7. 新 revision 的 regression baseline 使用 `tests/fixtures/sdtm_cross_domain/regression/<rules_revision>/` 的版本化 manifest/fixture 引用；现有 `tests/fixtures/sdtm_cross_domain/global/` 作为历史 v1.0.0 corpus 保留，不静默覆盖；`resources/rule-evidence/index.json` 同时记录 current regression manifest；
-8. promotion 完成后再更新 `docs/reversion.md`、`docs/decision.md` 和本计划的施工结果，记录 active pointer、core-index 和 regression baseline。
+2. 失败项留在 staging，状态为 `BLOCKED`、`UNRESOLVED`、`UNCOVERED` 或 `DIFFERENCE`，不进入 promotion；
+3. 在 staging 生成 `promotion-manifest.json`。它不是事后日志，而是本次 promotion 的权威执行清单和 release contract；所有 required artifact 必须属于同一个 `rules_revision`，并记录 source、destination、expected SHA-256、artifact role 和 required/optional；
+4. 根据 `promotion-manifest.json` 预检所有 required source artifact：文件存在、source SHA 正确、revision 一致、destination 不越出项目允许路径；预检失败则 `promotion=FAILED`，不接触 current pointer；
+5. 将 revision-specific artifact 写入 `resources/rule-evidence/<revision>/`，包括 workbook、dependency JSON、catalog、rules snapshot、validation summary、comparison summary、post-run core-index、regression manifest、promotion manifest 和 `promotion-result.json`（初始状态 `READY_TO_COMMIT`）；写入后逐项校验 destination SHA；
+6. 更新 active compatibility files（workbook、dependency JSON、catalog）时使用 `temporary file → validate → atomic replace`。如任一替换失败，必须按 promotion journal 恢复旧 active compatibility files，再将 promotion 标记为 `FAILED`；
+7. 再次验证整套正式 artifact：所有 current candidate 的 `rules_revision`、SHA、source pipeline、core-index、regression manifest 和 promotion manifest 互相一致；在此之前 `resources/rule-evidence/index.json` 仍保持旧 revision；
+8. `resources/rule-evidence/index.json` 的 pointer switch 是本次 promotion 的最终 commit point。只有第 1–7 步全部成功后，才用临时 index + SHA 校验 + 原子替换更新 `active_revision` 及所有 current artifact paths；
+9. pointer 切换前任一步失败时：`promotion=FAILED`、current pointer 保持旧 revision、旧 active revision 继续可用，不允许留下被默认查询/运行流程视为 current 的混合 revision；
+10. `promotion-result.json` 必须在 pointer switch 前已写入并校验，记录 manifest SHA、全部 promoted artifact SHA、预定 commit point 和 promotion decision；pointer switch 时在新 `index.json` 中以 `promotion_state=PROMOTED`、commit point 和 result SHA 一并提交，因此 pointer 成功后不再依赖额外的必需写入；不得把后续观察错误静默改写为未发布；
+11. `query_sdtm_cross_domain_core_index.py` 默认读取 `resources/rule-evidence/index.json` 指向的 current core-index，并通过 `--index` 支持历史 revision 查询；不得默认固定读取上一版 `tests/fixtures/sdtm_cross_domain/global/core-index.json`；
+12. 新 revision 的 regression baseline 使用 `tests/fixtures/sdtm_cross_domain/regression/<rules_revision>/` 的版本化 manifest/fixture 引用；现有 `tests/fixtures/sdtm_cross_domain/global/` 作为历史 v1.0.0 corpus 保留，不静默覆盖；`resources/rule-evidence/index.json` 同时记录 current regression manifest；
+13. promotion 完成后再更新 `docs/reversion.md`、`docs/decision.md` 和本计划的施工结果，记录 active pointer、promotion manifest/result、core-index 和 regression baseline。
 
 ## 8. 用户和应用行为
 
@@ -376,14 +385,18 @@ resources/sdtm-domain-dependencies.json
 - ~~旧审核行只在 source rule hash 未变时复用；~~
 - 不可分类关系进入 `BLOCKED`/`UNCOVERED`，不静默写入可用 context；
 - malformed workbook、revision mismatch、重复 CORE ID 和缺失 sheet 都失败。
+- `promotion-manifest.json` schema、required/optional artifact 校验、revision 一致性和 expected SHA 校验稳定；manifest 缺项不得被 executor 猜测补齐。
 
 ### 集成测试
 
 - 使用固定 CORE CLI 输出验证 `list-rules → workbook draft`；
 - 使用自动校验通过工作簿验证 `workbook → sdtm-domain-dependencies.json`；
 - 验证 dependency JSON 与 workbook 的 revision/source SHA 一致；
-- 重新生成 manifest、core-index，确认所有非空 evidence CORE ID 均可追溯；
+- 重新生成 rules-derived full-study manifest、post-run core-index，确认 comparison rule set 中所有 CORE ID 均有结果或明确 BLOCKED/UNCOVERED；
 - 对 representative scenarios 执行 resolver audit 和 mapped/full CORE 对照。
+- successful promotion 后 pointer 切换到新 revision，所有 current artifact SHA 与 promotion manifest 一致；
+- missing artifact、wrong SHA、revision mismatch、copy/write failure 和 active copy 中途失败时，pointer 保持旧 revision、旧 active 文件可用并完成恢复；
+- promotion 后检查 workbook、dependency JSON、catalog、core-index、regression manifest 和 pointer 不存在 mixed revision。
 
 ### 回归测试
 
@@ -902,6 +915,113 @@ resources/rule-evidence/<revision>/
 
 在 promotion 之前不得覆盖 active workbook、dependency JSON 或其他 active resource。任何 `BLOCKED`、`UNRESOLVED`、`UNCOVERED` 或无法解释的 `DIFFERENCE` 都必须保留在 staging 证据中并阻止自动 promotion，除非已有独立 disposition 明确允许交付。
 
+#### 21.6.1 `promotion-manifest.json` 是权威 release contract
+
+`promotion-manifest.json` 必须在 staging 中生成，并在 revision snapshot 中一并保存。它不是 promotion 完成后的被动记录，而是 promotion executor 唯一允许执行的 artifact 清单。至少包含：
+
+```json
+{
+  "schema_version": 1,
+  "promotion_id": "<unique-id>",
+  "rules_revision": "<revision>",
+  "source_staging_path": "build/rules-evidence/<revision>/",
+  "artifacts": [
+    {
+      "role": "active-workbook",
+      "source": "10-workbook/SDTMIG_CrossDomain_Rule_Evidence.candidate.xlsx",
+      "destination": "resources/SDTMIG_CrossDomain_Rule_Evidence.xlsx",
+      "sha256": "<expected-sha256>",
+      "required": true,
+      "artifact_revision": "<revision>"
+    }
+  ],
+  "current_pointer": {
+    "destination": "resources/rule-evidence/index.json",
+    "expected_active_revision": "<old-revision>",
+    "new_active_revision": "<revision>"
+  }
+}
+```
+
+每个 artifact entry 至少记录：
+
+- `role`：如 `active-workbook`、`active-dependency-json`、`active-core-catalog`、`revision-workbook`、`revision-rules-snapshot`、`revision-core-index`、`revision-regression-manifest`、`comparison-summary`、`promotion-manifest`；
+- `source`：staging 内 repo-relative path；
+- `destination`：正式 revision 目录或 active compatibility path；
+- `sha256`：写入前必须匹配、写入后必须重新计算匹配；
+- `required`：required artifact 任一缺失即不得 promotion，optional artifact 缺失必须显式记录；
+- `artifact_revision`：必须与 manifest 顶层 `rules_revision` 一致；
+- 可选的 `size_bytes`、`source_pipeline`、`content_type` 和 provenance 字段。
+
+manifest 本身的 SHA 也必须纳入 promotion 记录；`promotion-result.json`/promotion decision 必须引用 manifest SHA，而不是重新手工列一份文件清单。
+
+#### 21.6.2 promotion 顺序和 commit point
+
+正式 promotion 按以下语义执行：
+
+```text
+1. staging 中所有 artifact 已生成
+2. completeness / provenance / comparison / reopen gates 全部通过
+3. 按 promotion-manifest 校验 required source：存在、revision 一致、SHA 正确
+4. 将 revision-specific artifact 写入 resources/rule-evidence/<revision>/
+5. 重新校验每个 destination artifact 的 SHA
+6. 用 temporary file → validate → atomic replace 更新 active compatibility files
+7. 再次验证整套正式 artifact、manifest、SHA 和 revision 一致
+8. 最后才 atomic replace resources/rule-evidence/index.json
+```
+
+第 8 步的 `index.json` pointer switch 是本次 promotion 的最终 commit point。在 pointer switch 之前，current revision 必须继续是旧 revision；新 revision 即使已经写入正式 revision 目录，也不能被应用或默认查询工具视为 current。
+
+如果第 1–7 步任一步失败：
+
+```text
+promotion = FAILED
+current pointer = old revision
+old active revision = usable
+```
+
+如果 active compatibility path 已开始替换，必须使用 promotion journal/旧文件备份恢复旧路径，再返回 FAILED；不能留下 new workbook + old dependency/core-index 这种可被默认流程读取的混合状态。`promotion-result.json` 在 pointer switch 前以 `READY_TO_COMMIT` 写入并校验；pointer 的新内容同时提交 `promotion_state=PROMOTED`、完整 manifest SHA、promoted artifact SHA、commit point 和 result SHA，因此 pointer 成功后无需再执行一个可能失败的必需写入。
+
+#### 21.6.3 current pointer 的完整引用集合
+
+`resources/rule-evidence/index.json` 是唯一 current revision 入口，必须从同一 promotion manifest 解析并引用整套 current artifact：
+
+```json
+{
+  "active_revision": "<revision>",
+  "promotion_state": "PROMOTED",
+  "commit_point": "<pointer-switch-id>",
+  "promotion_manifest_path": "rule-evidence/<revision>/promotion-manifest.json",
+  "promotion_manifest_sha256": "<sha256>",
+  "promotion_result_path": "rule-evidence/<revision>/promotion-result.json",
+  "promotion_result_sha256": "<sha256>",
+  "workbook_path": "rule-evidence/<revision>/SDTMIG_CrossDomain_Rule_Evidence.xlsx",
+  "dependency_json_path": "rule-evidence/<revision>/sdtm-domain-dependencies.json",
+  "core_catalog_path": "rule-evidence/<revision>/core-rule-catalog.json",
+  "core_index_path": "rule-evidence/<revision>/core-index.json",
+  "regression_manifest_path": "rule-evidence/<revision>/full-study-manifest.json",
+  "artifacts": {
+    "workbook_sha256": "<sha256>",
+    "dependency_json_sha256": "<sha256>",
+    "core_catalog_sha256": "<sha256>",
+    "core_index_sha256": "<sha256>",
+    "regression_manifest_sha256": "<sha256>"
+  }
+}
+```
+
+默认运行和查询流程必须先解析该 pointer，再打开 workbook、dependency JSON、catalog、core-index、regression manifest 和其他 current artifacts；不能通过“最后复制了哪个文件”判断 current revision。
+
+#### 21.6.4 promotion 测试要求
+
+计划必须覆盖：
+
+- **Successful promotion**：所有 required artifact 存在、revision 一致、SHA 正确；promotion 成功，pointer 切换到新 revision，所有 current artifact SHA 与 manifest 一致；
+- **Failure before pointer switch**：分别模拟 missing artifact、wrong SHA、revision mismatch、copy/write failure；promotion 返回 FAILED，pointer 保持旧 revision，旧 active revision 仍可运行/查询；
+- **No mixed revision**：发布后逐项检查 current pointer、`rules_revision`、artifact SHA、core-index、regression manifest 和 active compatibility files，禁止 new workbook + old dependency/core-index 的混合状态；
+- **Rollback after prepared active copy**：在 active compatibility path 替换中途人为失败，验证 journal/备份恢复旧文件，且 pointer 不切换；
+- **Manifest authority**：篡改或漏删 manifest artifact 时 promotion 必须失败，不能由 executor 自动补文件或根据目录猜测 release set。
+
 ### 21.7 旧计划文本的适用性说明
 
 以下旧概念不再属于规范流程，只保留作历史记录：
@@ -1072,7 +1192,9 @@ CDISC-Rules-Checker/
 │       │   ├── artifact-reopen-check.json
 │       │   └── promotion-decision.json
 │       └── 90-promotion/                       # promotion 清单和复制前后 SHA
-│           ├── promotion-manifest.json
+│           ├── promotion-manifest.json          # 权威 release contract
+│           ├── promotion-journal.json           # active path 替换/恢复记录
+│           ├── promotion-result.json            # FAILED/PROMOTED 与 commit point
 │           └── promoted-sha256.json
 │
 └── docs/
@@ -1149,14 +1271,7 @@ resources/rule-evidence/index.json
 
 其中至少记录：
 
-```json
-{
-  "active_revision": "<rules_revision>",
-  "core_index_path": "rule-evidence/<revision>/core-index.json",
-  "regression_manifest_path": "rule-evidence/<revision>/full-study-manifest.json",
-  "workbook_path": "rule-evidence/<revision>/SDTMIG_CrossDomain_Rule_Evidence.xlsx"
-}
-```
+`active_revision`、`promotion_manifest_path`/SHA、workbook、dependency JSON、catalog、core-index、regression manifest 的 repo-relative path 和各自 SHA；完整 schema 与切换顺序以第 21.6.3 节为准。
 
 - `query_sdtm_cross_domain_core_index.py` 默认解析该 pointer，并以 `--index` 查询历史 revision；不得默认固定上一版 `tests/fixtures/sdtm_cross_domain/global/core-index.json`；
 - 新 revision 的 regression baseline 放在 `tests/fixtures/sdtm_cross_domain/regression/<rules_revision>/`，或由 revision snapshot 的 manifest 指向不可变 fixture 根目录；
@@ -1166,3 +1281,7 @@ resources/rule-evidence/index.json
 ### 21.13 本轮施工前修订记录
 
 [2026-12-07 gpt-6.2-sol undefined] 已根据施工前审阅完成五项计划收紧：清理 §4、§7、§15、§16 中的旧正式流程；把 comparison rule set 固定为 rules snapshot/classification；要求 Excel chain 与 full-study chain 使用独立 domain 推导逻辑和保守 superset；要求所有 builder 支持显式 staging CLI；固定 `resources/rule-evidence/index.json`、current core-index 和版本化 regression baseline 的 promotion 生命周期。`git diff --check` 已通过；本轮未修改代码、CORE、rules/cache 或 active resource，未运行软件测试和人工验证。
+
+### 21.14 原子 promotion 修订记录
+
+[2026-12-07 gpt-6.2-sol undefined] 已将 promotion 明确为一个完整 rules revision artifact set：`promotion-manifest.json` 作为权威 release contract，列出 required/optional artifact、source/destination、expected SHA-256 和 role；所有 source/destination、revision、SHA、active compatibility path 和 rollback 校验完成后，才原子切换 `resources/rule-evidence/index.json`。pointer switch 是最终 commit point；切换前失败保持旧 current revision 并恢复旧 active path，禁止 mixed revision。已补充 successful promotion、pointer 前失败、错误 SHA、revision mismatch、写入失败、回滚和 no-mixed-revision 测试要求。本次仅更新计划和记录，未实施代码、未修改 active resource、未运行 rules regeneration 或人工验证。

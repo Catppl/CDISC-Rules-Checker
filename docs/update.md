@@ -242,3 +242,21 @@
 
 - `git diff --check` 已通过。
 - 本轮未修改代码、CORE、rules/cache 或 active resource；未运行软件测试，人工验证仍未进行。
+
+### [2026-12-07 gpt-6.2-sol undefined] ISSUE-2026-12-07-003 — rules revision 原子 promotion 契约
+
+- 状态：计划已补充；未实施 promotion code。
+- 问题：已有 staging → gate → promotion、`promotion-manifest.json` 和 `resources/rule-evidence/index.json`，但尚未明确 manifest 是否为权威 release contract、required artifact 的完整清单、pointer switch 的最终提交点以及失败恢复语义。
+- 影响：若 workbook、dependency JSON、catalog、core-index 或 regression manifest 分步复制，可能出现新旧 revision 混合，应用和默认查询流程无法判断当前整套 artifact 是否一致。
+- 原因：原计划只描述“写入 revision 目录、更新 active compatibility files、切换 pointer”，没有把 source/destination/expected SHA/role/required、promotion 顺序和 rollback 约束完整固化。
+- 更新建议：已在计划 §7 阶段 F 和 §21.6 增加原子 promotion 契约。`promotion-manifest.json` 作为权威执行清单；先验证所有 required source artifact，再写入 revision 目录并校验 destination SHA，使用 temporary file → validate → atomic replace 更新 active compatibility files，最后才原子切换 `resources/rule-evidence/index.json`。pointer 切换前失败时保持旧 revision、恢复旧 active path；成功后保存 promotion result、manifest SHA 和 promoted artifact SHA。
+- 测试要求：增加 successful promotion、missing artifact、wrong SHA、revision mismatch、copy/write failure、active copy 中途失败回滚、no mixed revision 和 manifest authority 测试。
+- 新增测试及运行结果：本次仅修改计划和记录；`git diff --check` 待本轮结束执行，未修改代码、active resource、CORE 或 rules/cache，未运行 rules regeneration。
+- 人工验证：未进行；待 promotion code 实施后验证失败恢复、旧 revision 可用性和 pointer commit point。
+- 解决日期：
+- 后续进展：施工时以 `promotion-manifest.json` 和 `index.json` current pointer 的原子切换契约为唯一发布实现依据。
+
+#### [2026-12-07 gpt-6.2-sol undefined] 本轮 promotion 文档校验结果
+
+- `git diff --check` 已通过。
+- 本轮未实施 promotion code，未修改 active resource、CORE 或 rules/cache，未运行 rules regeneration；人工验证未进行。
