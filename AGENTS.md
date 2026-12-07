@@ -74,6 +74,14 @@ CDISC-Rules-Checker/
 ├── LICENSE                    # 项目主体许可证
 ├── assets/                    # 应用正式图标及随应用使用的图形资源
 ├── resources/                 # 规则目录、跨 domain 分析表和图标概念稿等应用资源
+│   ├── SDTMIG_CrossDomain_Rule_Evidence.xlsx # active 规则证据工作簿兼容路径
+│   ├── core-rule-catalog.json  # CORE ID 到规则来源内容的 active 追溯目录
+│   ├── cdisc-icon-concept-*.png # 图标概念稿资源
+│   ├── rule-evidence/          # 按 rules revision 保存 snapshot、comparison、core-index 和 promotion pointer
+│   │   ├── README.md            # 双验证链、current pointer 和 atomic promotion 约定
+│   │   ├── index.json           # 唯一 current revision commit authority
+│   │   ├── promotion-journal.json # promotion crash recovery journal
+│   │   └── <rules_revision>/    # revision-specific workbook、snapshot、comparison、catalog 和 manifest
 │   └── sdtm-domain-dependencies.json # 从跨域工作簿导出的版本化候选域及规则依据
 ├── src/cdisc_rules_checker/   # 独立桌面应用源码
 │   ├── app.py                 # CLI 参数、运行模式、Qt 应用和引擎装配
@@ -85,6 +93,7 @@ CDISC-Rules-Checker/
 │   ├── release_manifest.py    # 独立包 manifest、资源边界和完整性校验
 │   ├── domain_validation.py   # 单域文件选择、分片归类及动态 RDOMAIN 关系解析
 │   ├── rule_catalog.py         # CORE ID 与规则来源内容的本地追溯目录
+│   ├── rules_snapshot.py       # pinned rules snapshot、分类和完整性校验
 │   ├── results/                # CORE JSON 解析、SQLite 结果存储和 Enhanced XLSX 导出
 │   ├── integration/            # IPC 客户端和协议；独立 App 无 Viewer 时保持可选
 │   └── ui/                     # 主窗口、后台验证 worker、结果浏览和 runtime 设置界面
@@ -94,7 +103,8 @@ CDISC-Rules-Checker/
 │   ├── README.md               # vendor 来源、许可证和集成说明
 │   └── RULES_REVISION.txt      # 当前 rules/cache 集成 revision
 ├── scripts/                   # 规则目录生成、Windows 构建和发布包校验脚本
-│   ├── build_domain_dependencies.py # 核对 CORE revision 后从 Excel 重新导出候选域映射
+│   ├── build_core_rule_catalog.py # 从 rules snapshot 或规则缓存构建 CORE catalog
+│   ├── build_windows.ps1       # Windows 发布包构建
 │   ├── generate_sdtm_cross_domain_pilot.py # 生成固定数据、读回校验和独立 expected manifest
 │   ├── run_sdtm_cross_domain_pilot.py # 用真实 CORE 比较 target-only、mapped-context 和 full-study
 │   ├── generate_sdtm_cross_domain_global.py # 从跨域工作簿生成全量固定 XPT corpus 和独立 expected manifest
@@ -102,10 +112,61 @@ CDISC-Rules-Checker/
 │   ├── run_sdtm_cross_domain_global.py # 对全量 corpus 执行三 scope 真实 CORE 对照
 │   ├── build_sdtm_cross_domain_coverage.py # 从全量 manifest/CORE 汇总生成逐 evidence row 覆盖报告
 │   ├── build_sdtm_cross_domain_core_index.py # 从 global manifest/validation metadata 生成 CORE ID 逻辑索引
-│   └── query_sdtm_cross_domain_core_index.py # 查询单个 CORE ID 的版本、目标、证据和 fixture 引用
+│   ├── query_sdtm_cross_domain_core_index.py # 查询单个 CORE ID 的版本、目标、证据和 fixture 引用
+│   ├── generate_rules_snapshot.py # 从 pinned list-rules 输出生成 rules snapshot/classification（staging）
+│   ├── rules_evidence_workbook.py # 候选工作簿 evidence 解析、异常和汇总 sheet 生成
+│   ├── generate_sdtm_cross_domain_evidence_workbook.py # 生成 rules evidence 候选工作簿（仅 staging）
+│   ├── build_domain_dependencies.py # 从候选工作簿生成 staging dependency JSON（显式输入/输出）
+│   ├── build_evidence_completeness_report.py # 将候选工作簿自动异常逐条导出为可追溯 JSON
+│   ├── augment_rule_specific_workbook.py # 将 read-back 已验证的 rule-specific evidence 仅追加到 staging candidate workbook
+│   ├── generate_core_000235_fixture.py # 生成 CORE-000235 APDM 规则专用 XPT fixture 并执行 read-back 校验
+│   ├── generate_rules_derived_full_study.py # 从 rules snapshot/classification 和 fixture recipe 生成独立 full-study universe/manifest
+│   ├── build_sdtm_cross_domain_comparison_set.py # 从 rules snapshot/classification 生成 canonical comparison rule set
+│   ├── compare_sdtm_cross_domain_scopes.py # 标准化 target-only/mapped-context/full-study 结果并分类差异
+│   ├── validate_rules_evidence_completeness.py # 在 comparison 前校验 snapshot/classification/比较集合无静默漏项
+│   ├── build_rules_derived_core_index.py # 从 full-study manifest 和实际结果生成 post-run CORE ID 索引
+│   ├── build_rules_derived_coverage.py # 从 full-study manifest 与 normalized comparison 生成 staging coverage
+│   ├── write_sdtm_cross_domain_comparison_xlsx.py # 将标准化比较结果导出为人工查看 Excel
+│   ├── run_rules_evidence_scopes.py # 使用两条独立 metadata chain 执行三 scope CORE 对照
+│   ├── promote_rules_evidence.py # 按 manifest/journal/pointer 契约执行 staging artifact atomic promotion
+│   ├── build_promotion_manifest.py # 从 staging artifact 和 promotion_gate 生成权威 release contract
+│   ├── run_rules_evidence_update.py # 编排 snapshot→workbook→双链→gate 的 staging 流程，不自动 promotion
+│   └── release_bundle.py       # 发布包内容和完整性校验
 ├── tests/                     # 自动化测试
 │   ├── unit/                   # 应用层、引擎适配、结果、manifest、runtime 和 UI 单元测试
-│   │   └── test_domain_validation.py # 单域选档、运行、Issue 范围及界面回归
+│   │   ├── test_app_arguments.py # 应用命令行参数
+│   │   ├── test_architecture.py # 应用层架构边界
+│   │   ├── test_domain_validation.py # 单域选档、运行、Issue 范围及界面回归
+│   │   ├── test_core_results.py # CORE 结果解析和存储
+│   │   ├── test_core_sql_engine.py # SQL CORE 引擎适配
+│   │   ├── test_fake_engine.py # Fake Engine 明确标识和开发期行为
+│   │   ├── test_ipc.py          # IPC 客户端与协议
+│   │   ├── test_manifest.py     # 运行能力 manifest
+│   │   ├── test_release_bundle.py # 发布包内容校验
+│   │   ├── test_release_manifest.py # 独立包 manifest 和资源边界
+│   │   ├── test_result_explorer.py # 结果浏览 UI
+│   │   ├── test_rule_catalog.py # CORE rule catalog
+│   │   ├── test_runtime.py      # managed-pip CORE runtime
+│   │   ├── test_staging.py      # 输入暂存和运行目录
+│   │   ├── test_ui_smoke.py     # Qt UI smoke regression
+│   │   ├── test_rules_snapshot.py # rules snapshot/classification 完整性与确定性
+│   │   ├── test_rules_evidence_workbook.py # 候选工作簿 reopen、UNCOVERED 和 active 路径隔离
+│   │   ├── test_domain_dependencies_builder.py # staging dependency JSON 的 revision/SHA/路径门禁
+│   │   ├── test_rules_derived_full_study.py # 独立 rules-derived full-study universe/manifest 与 Excel 解耦
+│   │   ├── test_comparison_rule_set.py # rules snapshot 驱动的比较集合与 Excel 解耦
+│   │   ├── test_scope_comparison.py # 三种 scope 的 target issue identity 和状态差异分类
+│   │   ├── test_rules_evidence_completeness.py # rules evidence snapshot/comparison completeness gate
+│   │   ├── test_post_run_artifacts.py # post-run core-index 和人工查看 Excel reopen
+│   │   ├── test_promotion.py # promotion SHA、pointer commit point、rollback 和 crash roll-forward
+│   │   ├── test_promotion_manifest.py # promotion artifact 清单、SHA 和 gate 阻塞
+│   │   ├── test_evidence_completeness_report.py # UNCOVERED/BLOCKED/UNRESOLVED 逐条报告
+│   │   ├── test_rules_evidence_revision_replay.py # 当前 revision 回放、新删规则和 Excel 漏项 fail-closed
+│   │   ├── test_core_index_query.py # current pointer 与历史 core-index 查询解析
+│   │   ├── test_rules_evidence_scopes.py # 三 scope runner 的 scenario 聚合和 mapped domain 选择
+│   │   ├── test_rule_specific_workbook.py # rule-specific staging workbook augmentation 与 provenance
+│   │   ├── test_core_000235_fixture.py # CORE-000235 APDM fixture 写入/read-back 回归
+│   │   ├── test_rules_derived_coverage.py # rules-derived coverage 状态与来源追溯
+│   │   └── test_rules_evidence_update_orchestrator.py # staging 编排 replay 与 active resource 隔离
 │   ├── integration/            # 真实 CORE SQL Engine 集成测试；需明确运行前置条件
 │   │   └── test_single_domain_core.py # 用合成 study 对照单域和整套验证的真实 CORE 结果
 │   └── fixtures/               # 合成报告、规则目录等测试固定输入
@@ -114,6 +175,12 @@ CDISC-Rules-Checker/
 │           └── global/           # 3.2/3.3/3.4 全量 XPT corpus、manifest、CORE index 和汇总证据
 └── docs/                      # 设计、施工、验证、问题、决策和版本记录
     ├── plans/                  # 项目更新计划及归档的 CDISC 设计、施工和验收文档
+    │   ├── cdisc-rules-checker-p0-validation-log.md # P0 验证日志
+    │   ├── cdisc-rules-checker-phase-2-plan.md # 第二阶段实施计划
+    │   ├── cdisc-rules-checker-sidecar-implementation-plan.md # sidecar 集成计划
+    │   ├── cdisc-rules-checker-standalone-implementation-plan.md # 独立 App 实施计划
+    │   ├── cdisc-rules-checker-windows11-p0-runbook.md # Windows 11 P0 验收运行手册
+    │   ├── cdisc-sdtmig-content-tab-implementation-plan.md # SDTMIG 内容页实施计划
     │   ├── cdisc-rules-checker-single-domain-validation-plan-2026-12-06.md # 单域验证及关联文件载入计划
     │   ├── cdisc-rules-checker-cross-domain-fixture-validation-plan-2026-12-06.md # 跨域 fake data 双向覆盖与单引擎验收计划
     │   ├── cdisc-rules-checker-core-id-logical-index-plan-2026-12-06.md # CORE ID 逻辑索引生成与追溯计划
@@ -132,36 +199,6 @@ CDISC-Rules-Checker/
 - 每次新增、删除、移动或重命名重要目录或文件时，必须同步检查并更新本节“项目结构目录”中的树形结构和功能说明。
 - 重要文件包括应用入口、源码模块、上游引擎、规则缓存、资源、构建/发布脚本、测试、设计/施工记录、问题记录、决策记录和版本记录。
 - 目录结构说明必须反映当前仓库实际状态；不得只更新代码路径而保留过期的 AGENTS 目录说明。
-
-[2026-12-06 gpt-6.2-sol undefined] 新增跨域 fake data 双向覆盖与单引擎验收计划 `docs/plans/cdisc-rules-checker-cross-domain-fixture-validation-plan-2026-12-06.md`，用于按工作簿逐项核对 SDTMIG 3.2/3.3/3.4 的目标域、关联域、positive/negative 场景和 XPT/SAS7BDAT 真实 CORE 结果。施工完成后必须在该计划中追加实际范围、偏差、测试和未完成项。
-
-[2026-12-06 gpt-6.2-sol undefined] 新增 pilot 测试工具和 `tests/fixtures/sdtm_cross_domain/pilot/` 固定 XPT corpus。该 pilot 只验证 dependency resolver 的 context 选择及 mapped-context/full-study 目标证据一致性；不把 CORE rule 内部变量逻辑重新作为本项目验收目标。
-
-[2026-12-06 gpt-6.2-sol undefined] 新增全量跨域验证工具 `generate_sdtm_cross_domain_global.py`、`audit_sdtm_cross_domain_global.py`、`run_sdtm_cross_domain_global.py`、`build_sdtm_cross_domain_coverage.py` 及 `tests/fixtures/sdtm_cross_domain/global/`。全量 corpus、resolver 审计、CORE scope 汇总和 coverage report 均属于测试证据；不修改 `vendor/core`、rules/cache 或生产 dependency 逻辑。
-
-[2026-12-06 gpt-6.2-sol undefined] 新增 `build_sdtm_cross_domain_core_index.py`、`query_sdtm_cross_domain_core_index.py` 和 `tests/fixtures/sdtm_cross_domain/global/core-index.json`。CORE ID 索引由现有 manifest/evidence/validation metadata 自动生成，不改变 global fixture 物理目录；新增、删除或 disposition 只通过索引 metadata 追溯，不复制 XPT 或修改生产验证逻辑。
-
-[2026-12-07 gpt-6.2-sol undefined] 新增规则更新后的证据工作簿生成与重新验证计划 `docs/plans/cdisc-rules-checker-rules-evidence-workbook-regeneration-plan-2026-12-07.md`。计划拟在 `scripts/` 增加工作簿草稿生成器，在 `resources/rule-evidence/<rules_revision>/` 保存版本化快照，保留 `resources/SDTMIG_CrossDomain_Rule_Evidence.xlsx` 作为 active 兼容路径；候选关系必须人工审核后才能更新应用依赖 JSON。
-
-[2026-12-07 gpt-6.2-sol undefined] 该规则证据更新计划已按用户修正：正常流程不要求逐条人工审核，改为自动生成 workbook、更新 `core-index.json`，并以 Excel-mapped-context 与 core-index full-study 的目标域 CORE 结果对照为主要完整性验证；严格 target-only 差异、BLOCKED、UNCOVERED 和无法解释的 DIFFERENCE 必须自动留证。
-
-[2026-12-07 gpt-6.2-sol undefined] 规则更新验证必须区分两套 JSON 生成链：`resources/sdtm-domain-dependencies.json` 来自 Excel，供 Single Domain resolver 选择上下文；`tests/fixtures/sdtm_cross_domain/global/core-index.json` 来自 global manifest/CORE evidence，供 full-study fixture 追溯。两者不可互相替代，最终只在结果比较阶段按共同 revision/version/target/CORE ID/scenario 键汇合。
-
-[2026-12-07 gpt-6.2-sol undefined] 规则更新流程进一步约束：full-study 的 domain universe 必须从 pinned `vendor/core` rules/cache、rule snapshot 和明确 fixture recipe 独立推导，不得从 Excel dependency mapping、`sdtm-domain-dependencies.json`、resolver 输出或 `core-index.json` 反推。当前 `generate_sdtm_cross_domain_global.py` 仍使用 Excel 候选 context 生成固定 global corpus，属于待改造缺口，不能作为独立 full-study 证据。
-
-[2026-12-07 gpt-6.2-sol undefined] `core-index.json` 只能作为 CORE ID 到实际 full-study scenario/fixture/结果的 post-run 追溯索引，不负责决定 full-study 输入或 Single Domain 依赖。规则更新前必须对 rules snapshot 中全部 CORE ID 做分类（cross-domain、non-cross-domain、dynamic、BLOCKED 或 UNRESOLVED），不得只用 manifest 与 core-index 相等作为完整性证明。
-
-[2026-12-07 gpt-6.2-sol undefined] 规则更新产物必须先写入 `build/rules-evidence/<revision>/` staging 目录；完成 completeness、provenance、target/mapped/full comparison 和 artifact reopen 校验后，才允许 promotion 覆盖 active workbook、dependency JSON、catalog 或版本化资源。生成不等于发布。
-
-[2026-12-07 gpt-6.2-sol undefined] 对规则证据工作簿计划的早期“候选关系必须人工审核后才能更新”记录，以本条及计划第 17、21 节为准：正常流程不逐条人工审核；人工只处理程序明确暴露的 BLOCKED、UNRESOLVED、UNCOVERED 或无法解释的 DIFFERENCE。每次本计划变更仍须同步更新 `docs/decision.md`、`docs/update.md` 和对应计划的施工记录。
-
-[2026-12-07 gpt-6.2-sol undefined] 施工前新增五项强制边界已写入规则证据计划第 21.12 节：正式执行契约只采用新双链流程；comparison rule set 必须来自 rules snapshot/classification，不得来自 Excel evidence；Excel chain 与 rules-derived full-study chain 不得共享 domain 推导业务函数；generator 必须支持显式 staging 输入/输出 CLI；promotion 后由 `resources/rule-evidence/index.json` 指向 current core-index、regression manifest 和 active revision，历史 global corpus 不得静默覆盖。
-
-[2026-12-07 gpt-6.2-sol undefined] rules revision 必须作为一个完整 artifact set promotion。`promotion-manifest.json` 是权威 release contract，列出 required/optional artifact、source/destination、expected SHA-256 和 role；所有 revision artifact 与 active compatibility path 校验完成后，才允许原子切换 `resources/rule-evidence/index.json`。pointer switch 是最终 commit point；切换前失败必须保持旧 revision 并恢复旧 active path，禁止混合 revision。
-
-[2026-12-07 gpt-6.2-sol undefined] promotion 还必须支持 crash recovery：下一次 promotion 或应用读取 active compatibility files 前，检查 `promotion-journal.json`；仅当 `index.json` pointer 仍为 old revision 时，未完成的 active replacement 才根据备份幂等恢复旧文件并校验旧 SHA；pointer 已为 new revision 时必须 roll forward/reconcile，不得 rollback。状态矛盾或备份缺失时停止为 `RECOVERY_BLOCKED`。`promotion-manifest.json` 不得把自身 SHA 写入自己的 artifact 清单，也不得形成与 result 的循环哈希；正式链固定为 `manifest → result → index`。
-
-[2026-12-07 gpt-6.2-sol undefined] `resources/rule-evidence/index.json` 是 promotion 的唯一 commit authority：pointer 仍为 old revision 时才允许 rollback；pointer 已切到 new revision 即视为已提交，即使 journal 尚未写成 `COMMITTED` 也只能 roll forward/reconcile，禁止恢复旧 active compatibility files 或回切旧 pointer。pointer 缺失、损坏或无法匹配 old/new revision 时进入 `RECOVERY_BLOCKED`。
 
 ## Git 网络权限
 

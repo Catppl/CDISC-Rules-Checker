@@ -1360,3 +1360,243 @@ resources/rule-evidence/index.json
 ### 21.16 commit authority 修订记录
 
 [2026-12-07 gpt-6.2-sol undefined] 明确 `resources/rule-evidence/index.json` 是唯一 commit authority。pointer 仍指向 old revision 时，未完成 promotion 才允许 rollback；pointer 已切换到 new revision 时，promotion 已经 committed，即使进程在 journal 标记 `COMMITTED` 前崩溃，也只能校验新 artifact 并 roll forward/reconcile journal，绝不能恢复旧 active compatibility files 或回切旧 pointer。pointer 缺失、损坏或无法匹配时进入 `RECOVERY_BLOCKED`。本次仅更新文档，未实施代码、未修改 active resource、未运行 rules regeneration 或人工验证。
+
+### 21.17 冻结计划施工记录：§15 第 1–2 步
+
+[2026-12-07 gpt-6.2-sol undefined] 已按冻结版 §15 开始施工，完成第 1–2 步的基础增量：
+
+- 新增 `src/cdisc_rules_checker/rules_snapshot.py`，提供确定性 canonical JSON、文件/目录 SHA-256、pinned `list-rules` snapshot、逐版本 CORE classification 和 snapshot/classification ID completeness gate；动态 `RDOMAIN`、`RELREC`、`SUPP--`、study inventory 标记优先归入 `DYNAMIC`，静态 `datasets` 归入 `CROSS_DOMAIN_EVIDENCE`，无法安全推导显式归入 `BLOCKED`/`UNRESOLVED`。
+- 新增 `scripts/generate_rules_snapshot.py`，支持真实 CORE CLI 和固定 JSON replay 两种输入，显式写入 snapshot/classification 输出路径；未写入 `resources/` active 路径。
+- 扩展 `scripts/build_core_rule_catalog.py` 的 `--rules-snapshot` staging 输入，并在 catalog 中记录 rules revision、source pipeline 和 snapshot SHA。
+- 新增 `tests/unit/test_rules_snapshot.py`，覆盖 static/dynamic/non-cross-domain、重复/缺失 CORE ID、ID mismatch、确定性和 JSON reopen。
+
+验证结果：规则 snapshot focused tests 5/5 PASS；与既有 rule catalog focused tests 合计 8/8 PASS；Python 3.13 `compileall` 和 `git diff --check` PASS。直接读取当前固定 cache 的只读核对确认 3.2/3.3/3.4 为 509/548/562 条、合计 1619 个版本化 rule entry，classification completeness PASS。当前主机没有 Python 3.12 项目环境，且真实 CORE CLI 缺少 `dask`，因此真实 `list-rules` CLI 回放、candidate workbook、Excel dependency JSON、full-study 和 promotion 均未执行；未修改 `vendor/core`、rules/cache、resolver、active resource 或历史 fixture。下一步按 §15 第 3 步实现 evidence parser/candidate workbook，并保留上述环境阻塞状态。
+
+[2026-12-07 gpt-6.2-sol undefined] 施工补充：固定 JSON replay 的 CLI 级验证已通过（3 个版本共 9 条输入，snapshot/classification/catalog 均可 reopen，classification 记录的 snapshot SHA 与实际文件一致）；错误 `rules_revision` 会使 catalog 构建失败。该 replay 不替代真实 CORE `list-rules`，后者待补齐 Python 3.12 与 CORE 依赖后执行。
+
+[2026-12-07 gpt-6.2-sol undefined] 完整 unittest 收集复核：46 个用例中 2 个条件性真实 CORE 用例 SKIPPED，5 个既有应用/UI/IPC 用例因当前 Python 3.13 环境缺少 `PySide6` 导入失败；新增 snapshot/catalog focused tests 未出现失败。该结果记录为环境阻塞，不能宣称完整回归通过。
+
+### 21.18 冻结计划施工记录：§15 第 3 步
+
+[2026-12-07 gpt-6.2-sol undefined] 已完成候选工作簿/evidence parser 的基础增量：
+
+- 新增 `scripts/rules_evidence_workbook.py`，从既有 `规则证据` 读取 version/CORE ID evidence 计数，并将 rules classification 与 baseline evidence 做独立追溯；不推导新的跨域业务语义。
+- 新增 `scripts/generate_sdtm_cross_domain_evidence_workbook.py`，串联 snapshot/classification 与候选 XLSX 输出。候选工作簿保留原有 `单域建议`、`版本差异`、`规则证据`、`说明与来源`，新增 `规则快照`、`自动异常`、`校验汇总`；缺失 eligible evidence 标记 `UNCOVERED`，`BLOCKED`/`UNRESOLVED` 显式保留。
+- 生成器拒绝把候选输出写入 `resources/`，保存后重新打开 XLSX，检查必需 sheet 和行数；机器 JSON 结果只记录候选状态与 SHA，不反向驱动 resolver 或 expected result。
+- 新增 `tests/unit/test_rules_evidence_workbook.py`，覆盖 sheet/reopen、`UNCOVERED` 分类和 active resource 路径隔离；修复子流程 stdout 混入机器 JSON 的问题，候选 CLI 现在输出单一 JSON 结果。
+
+验证结果：候选工作簿 focused tests 2/2 PASS；与 snapshot/catalog focused tests 合计 10/10 PASS；固定 JSON replay CLI 已生成候选 XLSX 并重新打开确认 7 个 sheet、行数和摘要；`ruff`、Python 3.13 `compileall`、`git diff --check` PASS。真实 CORE `list-rules`、全量 candidate workbook、active resource、Excel dependency JSON、full-study 和 promotion 仍未执行；当前环境依旧缺少 Python 3.12、`dask` 和 `PySide6`，因此完整回归/人工验收仍为 BLOCKED。下一步按 §15 第 4 步改造 `build_domain_dependencies.py` 为显式 staging CLI。
+
+[2026-12-07 gpt-6.2-sol undefined] 第 3 步完成后的完整 unittest 收集为 48 个用例：2 个条件性真实 CORE 用例 SKIPPED，5 个既有 UI/IPC/app 用例因缺少 `PySide6` 导入失败；新增候选工作簿和 snapshot/catalog focused tests 均通过。该环境阻塞仍未改变，不能宣称完整回归通过。
+
+### 21.19 冻结计划施工记录：§15 第 4 步
+
+[2026-12-07 gpt-6.2-sol undefined] 已完成 Excel-mapped-context dependency builder 的 staging-safe 改造：
+
+- `scripts/build_domain_dependencies.py` 现在强制接收 `--workbook`、`--output`、`--rules-revision` 和 `--source-workbook-sha256`，不再硬编码 active workbook 或 active dependency JSON。
+- builder 先校验候选工作簿存在、源 SHA、`说明与来源`/`规则证据`/`单域建议` 必需 sheet，以及 `说明与来源!C8` 与目标 rules revision 一致，再生成 `schema_version=1`、`source_pipeline=excel-mapped-context`、源路径、源 SHA、revision 和版本/目标域映射的 staging JSON。
+- 输出路径位于 `resources/` 时直接拒绝；候选工作簿生成器同步把目标 revision 写入 `说明与来源!C8`，保证后续 builder 有机器可读版本门禁。未执行 promotion，active resource 未修改。
+- 新增 `tests/unit/test_domain_dependencies_builder.py`，覆盖 staging 输出、版本/目标域映射、错误 SHA、错误 revision 和 active 输出拒绝；`AGENTS.md` 项目结构已同步记录脚本和测试。
+
+验证结果：dependency builder focused tests 2/2 PASS；与候选工作簿、rules snapshot、catalog focused tests 合计 12/12 PASS；真实当前工作簿 staging CLI 回放生成 3 个版本、171 个目标域映射，输出 JSON 可重新打开；`ruff`、Python 3.13 `compileall`、`git diff --check` PASS。active workbook 和 `resources/sdtm-domain-dependencies.json` 未产生 diff。完整 unittest 收集为 50 个用例，其中 2 个条件性真实 CORE 用例 SKIPPED、5 个 UI/IPC/app 用例因缺少 `PySide6` 导入失败；真实 CORE `list-rules`/full-study/promotion/Windows 人工验收仍受 Python 3.12、`dask`、`PySide6` 和未实现后续步骤限制，不能宣称整体完成。下一步按 §15 第 5 步实现独立的 rules-derived full-study universe/builder。
+
+### 21.20 冻结计划施工记录：§15 第 5 步
+
+[2026-12-07 gpt-6.2-sol undefined] 已完成独立 rules-derived full-study universe/manifest builder 的基础实现：
+
+- 新增 `scripts/generate_rules_derived_full_study.py`，只读取 rules snapshot、classification 和显式 fixture recipe；不读取 Excel evidence、`sdtm-domain-dependencies.json`、resolver audit 或 `core-index.json`。
+- 对每个 comparison-eligible 的 `rules_revision + SDTMIG version + target domain + CORE ID` 生成 candidate domain superset：包含规则结构声明的 related domain，并合并 recipe 声明的保守候选 domain；记录 rule hash、recipe、source SHA、rules cache SHA、推导原因和状态。
+- 生成 `rules-derived-full-study-universe.json` 与 `full-study-manifest.json`。缺少匹配 recipe 标为 `BLOCKED`；recipe 存在但尚未提供生成 fixture path 标为 `UNEXECUTED`；已声明 path 也只标 `PENDING_REOPEN`，不伪造 fixture 已生成或 CORE PASS。输出目录拒绝位于 `resources/`。
+- 新增 `tests/unit/test_rules_derived_full_study.py`，并同步更新 `AGENTS.md` 项目结构。当前只完成 metadata/manifest 施工基础，不改变生产 resolver、CORE、rules/cache 或 active resource。
+
+验证结果：full-study builder focused tests 2/2 PASS；与前四步相关 focused tests 合计 14/14 PASS；CLI replay 生成 1 条 entry，universe/manifest 可重新打开且 manifest 回指 universe SHA；`ruff`、Python 3.13 `compileall`、`git diff --check` PASS。真实全量 rules snapshot、fixture 文件生成/read-back、CORE full-study、comparison、promotion 和 Windows 人工验收仍未执行，不能宣称 full-study 验证完成。下一步按 §15 第 6 步实现 rules snapshot 驱动的 comparison rule set。
+
+### 21.21 冻结计划施工记录：§15 第 6 步
+
+[2026-12-07 gpt-6.2-sol undefined] 已完成 rules snapshot 驱动 comparison rule set 的基础实现：
+
+- 新增 `scripts/build_sdtm_cross_domain_comparison_set.py`，只读取 snapshot/classification，先执行 snapshot/classification revision 和 CORE ID 集合完整性校验，再为 `CROSS_DOMAIN_EVIDENCE`/`DYNAMIC` 生成 canonical comparison entry。
+- canonical key 固定为 `rules_revision + SDTMIG version + target domain + CORE ID`；每条 entry 保留 rule hash、related domains、dynamic markers、状态和原因。Excel evidence 不作为输入门票，`excel_evidence` 仅预留为可选 traceability 字段。
+- 输出带 `source_pipeline=rules-snapshot-comparison-set`、snapshot/classification 路径及 SHA，写入 `resources/` 时 fail closed；不运行 CORE、不修改 resolver、CORE、rules/cache 或 active resource。
+- 新增 `tests/unit/test_comparison_rule_set.py`，覆盖 snapshot 驱动、Excel 可选、canonical key 和 revision mismatch；`AGENTS.md` 项目结构同步更新。
+
+验证结果：comparison-set focused tests 2/2 PASS；与前五步相关 focused tests 合计 16/16 PASS；CLI/JSON reopen、`ruff`、Python 3.13 `compileall`、`git diff --check` PASS。尚未接入 target-only/mapped-context/full-study 的真实 CORE 输出，尚未生成标准化 comparison result、coverage、post-run core-index、人工查看 Excel 或 promotion；下一步按 §15 第 7 步实现三种 scope runner、结果标准化和差异分类。
+
+### 21.22 冻结计划施工记录：§15 第 7 步基础实现
+
+[2026-12-07 gpt-6.2-sol undefined] 已完成三种 scope 标准化比较 adapter 的基础实现：
+
+- 新增 `scripts/compare_sdtm_cross_domain_scopes.py`，消费 rules snapshot 驱动的 comparison set 与 actual CORE results，不从 Excel evidence 生成比较任务。
+- 对每个 canonical key 保留 target-only、mapped-context、full-study 的 native status/reason、目标域 issue identity（CORE ID、dataset、row、USUBJID）和原始 issue；`mapped/full` identity 一致但 target-only 或 native status/reason 不同时输出 `EXPECTED_CONTEXT_DIFFERENCE`，mapped/full identity 不一致输出 `DIFFERENCE`，缺少 scope 输出 `UNCOVERED`，执行错误输出 `BLOCKED`。
+- 输出带 comparison-set/actual-results SHA 和 `unexplained` 汇总；写入 `resources/` 时 fail closed。此步未运行 CORE，也未生成 SQLite/XLSX 或 post-run core-index。
+- 新增 `tests/unit/test_scope_comparison.py`，覆盖预期 context 差异、mapped/full identity 差异和缺 scope；`AGENTS.md` 项目结构同步更新。
+
+验证结果：scope comparison focused tests 2/2 PASS；与前六步相关 focused tests 合计 18/18 PASS；`ruff`、Python 3.13 `compileall`、`git diff --check` PASS。真实三 scope CORE runner、标准化全量 comparison、coverage、core-index、人工查看 Excel、promotion 和 Windows 人工验收仍未执行。下一步接入现有 CORE runner 输出，并继续 §15 第 8 步的 rules snapshot completeness gate。
+
+### 21.23 冻结计划施工记录：§15 第 8 步基础实现
+
+[2026-12-07 gpt-6.2-sol undefined] 已完成 rules snapshot completeness gate 的基础实现：
+
+- 新增 `scripts/validate_rules_evidence_completeness.py`，读取 snapshot、classification 和 comparison set，校验三者 `rules_revision` 一致、snapshot/classification ID 集合一致、每条 classification 使用允许状态，并按 canonical key 检查所有 eligible CORE entry 均进入 comparison set且没有额外 entry。
+- gate 失败时先写出 `rules-evidence-completeness` 报告，再以非零错误退出；不读取 Excel evidence，不修改任何 active resource。
+- 新增 `tests/unit/test_rules_evidence_completeness.py`，覆盖完整集合 PASS 和 comparison key 缺失 FAIL；`AGENTS.md` 项目结构同步更新。
+
+验证结果：completeness focused tests 2/2 PASS；与前七步相关 focused tests 合计 20/20 PASS；`ruff`、Python 3.13 `compileall`、`git diff --check` PASS。尚未对真实全量 rules snapshot、三 scope CORE、coverage/core-index、人工查看 Excel 或 promotion 执行该 gate。下一步将 gate 接入 staging 编排，并补齐 §15 第 9 步 post-run core-index、coverage、provenance 和人工查看 Excel。
+
+### 21.24 冻结计划施工记录：§15 第 9 步基础实现
+
+[2026-12-07 gpt-6.2-sol undefined] 已完成 post-run core-index 和人工查看 Excel 的基础实现：
+
+- 新增 `scripts/build_rules_derived_core_index.py`，只消费 rules-derived full-study manifest、实际三 scope CORE results 和 normalized comparison，按 CORE ID 保留 version/target/scenario/fixture、scope status/reason、comparison status 和输入 SHA；不决定 full-study domain universe。
+- 新增 `scripts/write_sdtm_cross_domain_comparison_xlsx.py`，从 normalized comparison 生成 `Summary` 和 `Comparison` 两张人工查看表，写入后重新打开验证 sheet；展示文件不反向驱动 expected、dependency JSON 或 core-index。
+- 两个输出均拒绝写入 `resources/`；`generate_rules_derived_full_study.py` 的 manifest entry 同步带 deterministic `scenario_id`，供 post-run 回指。
+- 新增 `tests/unit/test_post_run_artifacts.py`，`AGENTS.md` 项目结构同步更新。
+
+验证结果：post-run artifact focused tests 1/1 PASS；与前八步相关 focused tests 合计 21/21 PASS；`ruff`、Python 3.13 `compileall`、`git diff --check` PASS。尚未运行真实 full-study CORE、标准化 SQLite、完整 coverage、promotion 或 Windows 人工验收。下一步按 §15 第 10 步实现 staging → gate → promotion 编排和 atomic promotion contract 的代码。
+
+### 21.25 冻结计划施工记录：§15 第 10 步基础实现
+
+[2026-12-07 gpt-6.2-sol undefined] 已完成 atomic promotion executor 的基础实现：
+
+- 新增 `scripts/promote_rules_evidence.py`，按 `promotion-manifest.json` 校验 required source、artifact revision、source SHA、destination SHA 和 current pointer expected revision；manifest 禁止把自身或 `promotion-result` 列入 artifacts。
+- promotion 顺序固定为 revision-specific artifact 写入/校验 → active compatibility path 备份并 temp/atomic replace → 生成并校验 `promotion-result.json` → 最后 atomic replace `resources/rule-evidence/index.json`。pointer switch 是唯一 commit point。
+- `promotion-journal.json` 记录旧/新 pointer 和 active path backup。`recover()` 根据 pointer 分流：仍为 old 时恢复旧文件，已为 new 时只 roll forward/reconcile 为 `COMMITTED`，不回滚旧 active；异常/备份缺失不猜测修复。
+- 新增 `tests/unit/test_promotion.py`，覆盖成功发布、错误 SHA、active replacement 失败回滚和 pointer 已切换后的 crash roll-forward；本轮所有测试使用临时 root，未修改当前 active resource。
+
+验证结果：promotion focused tests 4/4 PASS；与前九步相关 focused tests 合计 25/25 PASS；`ruff`、Python 3.13 `compileall`、`git diff --check` PASS。尚未接入完整 staging 编排、真实 rules revision artifact、optional artifact、current pointer 全量资源引用、真实 promotion 或 Windows 人工验收；下一步按 §15 第 11 步做当前 revision 无行为变化回放和 metadata 漏项回归。
+
+### 21.26 冻结计划施工记录：§15 第 11 步最小 metadata replay
+
+[2026-12-07 gpt-6.2-sol undefined] 已完成当前 revision 生命周期变化的最小回放测试：
+
+- 新增 `tests/unit/test_rules_evidence_revision_replay.py`，以独立 snapshot/classification fixture 验证正常 revision gate、增加 eligible CORE 后 stale comparison set 被拒绝、删除 classification entry 时 snapshot/classification ID gate 被拒绝。
+- 同一回放通过 full-study builder 生成 metadata，确认不提供 Excel evidence 不会减少 rules-derived entry；未重新生成或覆盖现有 global XPT corpus。
+- 此步仍未执行真实上游 rules update、真实 CORE 或 promotion；不修改 `vendor/core`、rules/cache、resolver 和 active resource。
+
+验证结果：revision replay focused tests 2/2 PASS；与第 1–10 步相关 focused tests 合计 27/27 PASS；`ruff`、Python 3.13 `compileall`、`git diff --check` PASS。真实 Python 3.12/CORE `dask` 环境回放、全量 fixture read-back、三 scope CORE、coverage、Windows 人工验收和正式 promotion 仍待完成。下一步按 §15 第 12 步执行真实上游 revision 流程后更新全部项目记录。
+
+### 21.27 冻结计划施工记录：§15 第 12 步环境门禁
+
+[2026-12-07 gpt-6.2-sol undefined] 已完成当前环境的真实流程前置检查，但未伪造执行第 12 步：
+
+- 当前 Python 为 3.13；项目所需 Python 3.12 环境未配置。Verisian CORE SQL CLI 导入缺少 `dask`，UI/IPC/app 测试导入缺少 `PySide6`，因此真实 `list-rules`、全量 candidate workbook、full-study CORE、三 scope comparison 和正式 promotion 均无法执行。
+- 完整 unittest 收集为 65 个用例：2 个条件性真实 CORE 用例 SKIPPED，5 个 UI/IPC/app 模块因缺少 `PySide6` 导入失败；此前新增规则更新 focused tests 27/27 PASS；`ruff`、Python 3.13 `compileall`、`git diff --check` PASS。
+- 依据环境门禁，本轮不安装/切换运行时、不修改 `vendor/core`、rules/cache、resolver 或 active resource；现有 staging-safe 代码和所有阻塞证据保留。待 Python 3.12、CORE `dask` 与 PySide6 具备后，从真实 rules snapshot 重新执行 §15 第 1–12 步，并补齐 native CORE、fixture read-back、coverage、Windows 人工验收和 promotion result。
+
+### 21.28 §15 staging 编排补充
+
+[2026-12-07 gpt-6.2-sol undefined] 新增 `scripts/run_rules_evidence_update.py`，将已实现的 metadata 阶段按计划顺序串联：snapshot/classification → catalog → candidate workbook → Excel dependency JSON → rules-derived full-study universe/manifest → snapshot comparison set → completeness gate；若显式提供 actual CORE results，则继续生成 normalized comparison、post-run core-index 和人工查看 Excel。编排器要求非 `resources/` staging root，默认只生成 staging 结果并保持 `promotion=NOT_STARTED`，不会自动修改 active resource。
+
+固定 JSON replay 已验证该入口能够生成各阶段 artifact，completeness gate PASS，candidate workbook 的 `UNCOVERED` 状态被保留，且 active resource 路径未改变。新增 orchestrator test 1/1 PASS；`ruff`、compileall、`git diff --check` PASS。真实 `list-rules`、CORE 三 scope、fixture read-back、promotion 和 Windows 人工验收仍受环境门禁限制。
+
+### 21.29 §15 三 scope CORE runner 与 current-index 查询补充
+
+[2026-12-07 gpt-6.2-sol undefined] 新增 `scripts/run_rules_evidence_scopes.py`，把两条独立 metadata chain 接入真实执行阶段：mapped-context 只读取 staging Excel dependency JSON，full-study 只读取 rules-derived full-study manifest，comparison expected key 仍只来自 rules snapshot/classification；按 version/target/scenario 聚合 manifest entries 时保留全部 CORE ID，并记录每个 scope 的输入文件、SHA、native status/reason、Issue identity 和 `BLOCKED`/`UNCOVERED`。新增 `tests/unit/test_rules_evidence_scopes.py` 覆盖聚合和独立选域；当前 pointer 查询新增 `tests/unit/test_core_index_query.py`，默认只解析 `resources/rule-evidence/index.json` 的 `PROMOTED` current pointer，历史索引必须显式 `--index`。
+
+验证结果：使用临时 Python 3.12 conda 环境安装固定 `vendor/core/requirements.txt`，真实 `list-rules` 成功取得 3.2/3.3/3.4 共 509/548/562 条（1619 条）；staging candidate workbook、dependency JSON、rules-derived full-study manifest、comparison set 和 completeness gate 均生成并 reopen，其中 comparison set 268 个 canonical key、completeness gate PASS。使用现有 global fixture 的代表性 `G-3.2-AE` 执行 target-only、mapped-context、full-study 三 scope，三者 CORE 均 `COMPLETED`，mapped/full 目标行为为 `PASS_WITH_NATIVE_REASON_DIFFERENCE`，差异为 native reason，不是 target Issue identity 差异；target-only 的上下文不足原生状态已保留。全量 runner 尚未执行：当前 recipe/fixture matrix 仍有 BLOCKED/UNEXECUTED 条目，单场景结果不能替代全局覆盖。首次 sandbox 运行遇到 pgserver runtime/psutil 权限错误，已在外部批准环境重跑；未修改 `vendor/core`、rules/cache、resolver、active resource 或历史 fixture。
+
+回归补充：runner/query 新增后 rules-evidence focused suite 为 30/30 PASS；完整 unittest 收集为 69 个，64 个通过，5 个 UI/IPC/app 模块因临时环境缺少 `PySide6` 导入失败。`ruff`、compileall、`git diff --check` 均通过。该环境性失败不改变 `UNEXPLAINED` 尚未归零、全量 CORE 未完成和 promotion 未执行的结论。
+
+### 21.30 target pattern 安全门禁补充
+
+[2026-12-07 gpt-6.2-sol undefined] 真实 v1.0.0 snapshot 回放发现 `ALL`、`SUPP--`、`AP--` 等值是 target pattern，不能直接作为三 scope CORE 的 concrete target。已收紧 comparison/full-study builder：具体 domain 才生成 READY/PENDING_REOPEN，pattern 额外生成 `<UNRESOLVED>`/`BLOCKED` entry，并保留 `target_domain_pattern`；不删除规则、不把 pattern 当作 PASS。
+
+验证结果：target-pattern focused regression 通过；重新生成的 268 个 eligible comparison entry 中 165 个 concrete READY、103 个 pattern UNRESOLVED；full-study 对应 165 个 PENDING_REOPEN、103 个 BLOCKED。该门禁解释了为什么全量 `UNEXPLAINED` 仍不能归零：pattern 必须由独立 study domain inventory/fixture recipe 展开后才可执行。
+
+计数修正：target-pattern 测试加入后，当前 rules-evidence focused suite 为 34/34 PASS；完整 unittest 当前为 73 个（68 PASS、5 个 `PySide6` 导入错误）。
+
+### 21.31 独立 domain inventory 展开与全局 coverage 结论
+
+[2026-12-07 gpt-6.2-sol undefined] 为避免把 `ALL`/`SUPP--`/`AP--` 当作可执行 target，full-study builder 现在从独立 fixture recipe 构造 `domain_inventory`，comparison builder 可显式消费该 inventory 展开 pattern；rules snapshot/classification 仍是 comparison rule set 的唯一来源，inventory 不会新增或删除 CORE ID。
+
+当前固定 v1.0.0 recipe inventory 将 268 个 eligible entry 展开为 2189 个 concrete comparison key，2171 个可执行、18 个仍为 `UNRESOLVED/BLOCKED`。将现有 global CORE summary（同 rules revision、仅作为历史 evidence replay）转换为新 scenario key 后，normalized comparison 为 `MATCH=1193`、`EXPECTED_CONTEXT_DIFFERENCE=201`、`UNCOVERED=795`，因此 `UNEXPLAINED=795`。这证明历史 corpus 不能替代按 rules snapshot key 全量重跑：旧 summary 未保存新发现 CORE/target 组合的 native outcome。该结果已写入 staging comparison、post-run core-index 和人工 Excel，未进入 active resource/promotion。
+[2026-12-07 gpt-6.2-sol undefined] completeness gate 同步收紧为 rule-ID 覆盖门禁：它检查每个 snapshot/classification comparison-eligible `(SDTMIG version, CORE ID)` 在 comparison set 至少出现一次，并检查 comparison key 的 revision、重复和非法结构；具体 pattern→concrete target 的展开由 comparison set 使用独立 inventory 完成，gate 不复用第二套展开算法。固定 JSON orchestrator replay 已验证 inventory-expanded comparison（64 个 concrete key）仍能通过 completeness gate。
+
+### 21.32 全量三 scope CORE 回放与 dynamic 修正
+
+[2026-12-07 gpt-6.2-sol undefined] 在批准的外部隔离环境完成固定 v1.0.0 global XPT corpus 的全量三 scope CORE 回放：rules-derived manifest 产生 2189 个 comparison key，171 个 concrete scenario 全部有三 scope run；3 个无 concrete target 的 dynamic scenario 作为 blocked entries 保留。初版 runner 发现 9 个 RELREC target identity difference，定位为 mapped-context 没有执行 RDOMAIN dynamic discovery，而不是 CORE rule semantics。
+
+已修正 runner：mapped-context 仍从 staging dependency JSON 读取静态域，并对 dynamic/RELREC 通过现有 `resolve_preview`/`relationship_reader` 读取 fixture 的 RDOMAIN；full-study 仍只读取独立 rules-derived manifest。重跑 `F-3.2-RELREC`、`F-3.3-RELREC`、`F-3.4-RELREC` 后，normalized comparison/core-index/人工 XLSX 已重新生成并 reopen：`MATCH=1811`、`EXPECTED_CONTEXT_DIFFERENCE=360`、`DIFFERENCE=0`、`UNCOVERED=18`，`UNEXPLAINED=18`。剩余 18 条均为 dynamic rule 无 concrete target/inventory（含 AP-- 或无 target pattern），不是被静默遗漏；因此尚未进入 promotion。
+
+### 21.33 runner semantic summary 收紧
+
+[2026-12-07 gpt-6.2-sol undefined] 发现 runner 自身的 scenario summary 仍将 native status/reason difference 计为 failed，已在 `run_rules_evidence_scopes.py` 中改为与 normalized comparator 一致：先比较 target Issue identity，identity 相同但 native status/reason 不同记为 `PASS_WITH_NATIVE_REASON_DIFFERENCE`，只有 identity 不同才记为失败。新增对应单元测试，focused suite 达到 34/34 PASS。最终全量 normalized artifact 保持 `DIFFERENCE=0`、`UNEXPLAINED=18`；18 条 unresolved dynamic key 仍是唯一 comparison 缺口。
+[2026-12-07 gpt-6.2-sol undefined] §15 promotion recovery 增量实现完成：`promote_rules_evidence.py` 在下一次 promotion 前先处理 incomplete journal；当 `resources/rule-evidence/index.json` 已指向新 revision 时，先验证 pointer 引用的 promoted artifact、manifest/result 和 SHA，再只 roll forward/reconcile journal，禁止回滚已提交 revision；pointer 仍为旧 revision 时才按备份恢复旧 active compatibility files。新增 promotion focused tests 后为 6/6 PASS；`ruff`、compileall、`git diff --check` PASS。真实 active promotion、强制 kill/断电现场验证仍未执行。
+[2026-12-07 gpt-6.2-sol undefined] 回归计数修正：promotion recovery 增加 2 个测试后，Python 3.12 环境完整 unittest 为 75 个用例、70 个通过、5 个因缺少 PySide6 导入失败；promotion focused 6/6、rules-evidence focused 18/18 PASS。旧的 73 个用例记录保留为历史，不再作为当前摘要。
+[2026-12-07 gpt-6.2-sol undefined] §15 动态 target pattern 增量：classification 保留 `domain_exclusions`；当 rules-derived 独立 inventory 足够时，comparison/full-study builder 可按 inventory 减去 `SUPP--`、`RELREC` 等排除模式生成 concrete target。当前临时 recipe 仅含 DS，不能安全扩展 15 条排除规则；现有全量 `UNEXPLAINED=18` 不因此伪造归零。`AP--` 仍需独立 AP fixture/inventory。相关 focused tests 13/13 PASS。
+[2026-12-07 gpt-6.2-sol undefined] 回归计数再次修正：动态排除模式展开新增 2 个测试后，当前 Python 3.12 完整 unittest 为 77 个用例，72 个通过，5 个因缺少 PySide6 导入失败；此前 75 个记录保留为历史。
+[2026-12-07 gpt-6.2-sol undefined] 环境门禁更新：隔离 Python 3.12 环境已安装 `PySide6-Essentials`，使用 `QT_QPA_PLATFORM=offscreen` 执行完整 `tests/unit`，106/106 PASS；`ruff`、compileall、`git diff --check` PASS。PySide6 不再是当前阻塞。rules-derived inventory 不足导致的 18 个 comparison unresolved、真实全量重跑和 promotion 仍未完成。
+[2026-12-07 gpt-6.2-sol undefined] 全量 inventory 回放结果：从现有物理 fixture 生成独立临时 recipe inventory 后，三 scope CORE 完成 174 scenario entries；comparison set 2,906 keys（2,903 READY，3 个 AP-- unresolved）。重新标准化并生成 post-run core-index/人工 XLSX：MATCH=2,342、EXPECTED_CONTEXT_DIFFERENCE=558、DIFFERENCE=0、UNCOVERED=6、UNEXPLAINED=6。剩余 6 条为 CORE-000235 在 3 个 SDTMIG 版本的 AP-- pattern，当前 fixture inventory 无 AP domain；按计划保持 BLOCKED，不创建伪造 fixture 或 promotion。
+[2026-12-07 gpt-6.2-sol undefined] row-offset 比较测试加入后，隔离 Python 3.12 + PySide6-Essentials、`QT_QPA_PLATFORM=offscreen` 下完整 `tests/unit` 107/107 PASS；`ruff`、compileall、`git diff --check` PASS。6 个 AP-- unresolved 仍阻止 promotion。
+[2026-12-07 gpt-6.2-sol undefined] classification 新增 `domain_exclusions` 后，`CLASSIFICATION_SCHEMA_VERSION` 已升为 2；下一次 staging 必须重新生成 classification 并重新记录 source SHA，禁止把 schema 1 artifact 与新 builder 混用。完整回归仍为 107/107 PASS。
+[2026-12-07 gpt-6.2-sol undefined] AP-- rule-specific validation 已推进：新增 `scripts/generate_core_000235_fixture.py` 和 `tests/fixtures/sdtm_cross_domain/rules/CORE-000235/`，3 个版本 XPT 全部 read-back PASS。真实三 scope CORE 结果均为 target-only/mapped-context 报 CORE-000235、full-study 不报；因此将原 6 个 AP-- unresolved 收敛为 3 个可复现 `DIFFERENCE`（每版一条），明确证据为 Excel dependency chain 未选择 DM/POOLDEF。补齐 evidence/workbook 或明确不支持前，UNEXPLAINED 不得归零、不得 promotion。
+[2026-12-07 gpt-6.2-sol undefined] APDM rule-specific fixture generator unit test 已通过；完整 unittest 更新为 108/108 PASS。`CORE-000235/AP--` 的三版本 evidence 已从 UNRESOLVED 变为可复现 DIFFERENCE，等待 evidence/workbook 决策，不得 promotion。
+[2026-12-07 gpt-6.2-sol undefined] §15 第 4 步补充：当 rules snapshot 中的 target pattern 需要规则专用 fixture 承载时，`scripts/augment_rule_specific_workbook.py` 只对 staging candidate workbook 做可追溯追加，不覆盖原始 evidence workbook。`run_rules_evidence_update.py --rule-specific-manifest` 将 augmented workbook 作为 dependency builder 的实际输入，并以 augmented workbook SHA 写入 dependency provenance；若仍使用原始 candidate SHA，staging 必须 fail closed。
+
+验证结果：`CORE-000235` 的 3.2/3.3/3.4 APDM rule-specific fixture 均 read-back PASS。补充后的 staging dependency JSON 对每个版本选择 APDM、DM、POOLDEF；固定 CORE SQL Engine 的 target-only/mapped-context/full-study 三 scope 中，mapped/full 均 `SUCCESS` 且 target 结果 3/3 `PASS`。本次只验证 rule-specific staging 路径，未 promotion active resources；全局 comparison 未全部归零前仍不得发布。
+
+[2026-12-07 gpt-6.2-sol undefined] 本次增量回归：隔离 Python 3.12 + PySide6-Essentials、`QT_QPA_PLATFORM=offscreen` 下完整 `tests/unit` 为 110/110 PASS；`ruff check scripts src tests/unit`、Python `compileall` 和 `git diff --check` 均 PASS。实际 CORE 证据在未提交 working tree 中产生，`validation-summary.json` 保留当前 HEAD SHA 并明确标注 working-tree 状态；active resources、vendor/core、rules/cache 未修改。
+[2026-12-07 gpt-6.2-sol undefined] §15 implementation update：rule-specific staging path已接入并通过真实验证。新增 `scripts/augment_rule_specific_workbook.py`、`scripts/generate_core_000235_fixture.py` 及对应测试；`run_rules_evidence_update.py` 支持可选 rule-specific manifest，并以 augmented workbook 的实际 SHA 生成 dependency provenance。CORE-000235/APDM 三版本 mapped-context/full-study 3/3 PASS，完整 `tests/unit` 110/110 PASS，ruff、compileall、diff check PASS。该结果只关闭 APDM staging 子问题；全局 comparison、所有 required artifact 的 promotion 和人工验收仍未完成，不能标记计划整体完成。
+[2026-12-07 gpt-6.2-sol undefined] provenance 回归补充：新增 orchestrator rule-specific augmentation test，确认 dependency JSON 的 `source_workbook_sha256` 等于 augmented workbook 实际 SHA，且 APDM 映射存在。隔离 Python 3.12 + PySide6-Essentials 完整 `tests/unit` 更新为 111/111 PASS；ruff、compileall、diff check 仍 PASS。
+[2026-12-07 gpt-6.2-sol undefined] §15 第 9 步 coverage 补齐：新增 `scripts/build_rules_derived_coverage.py`，从独立 `full-study-manifest.json` 与标准化 comparison 生成 staging coverage JSON，记录 version/target/CORE/scenario/fixture/related domains、comparison status/reason、输入 SHA 和汇总计数；`run_rules_evidence_update.py` 在有 actual results 时自动生成该 coverage。新增 coverage reopen 单元测试；active resource 未写入。
+[2026-12-07 gpt-6.2-sol undefined] coverage 增量回归后完整 `tests/unit` 为 112/112 PASS；ruff、compileall、diff check PASS。coverage 仅在 staging actual-results 路径生成，未改变 active resources 或 promotion 状态。
+[2026-12-07 gpt-6.2-sol undefined] coverage 编排器集成回归补充：orchestrator synthetic actual-results test 已确认 `60-comparison/coverage.json` 在实际结果路径生成，并保留缺失 scope 的 UNCOVERED 诊断；完整 `tests/unit` 仍为 112/112 PASS。
+[2026-12-07 gpt-6.2-sol undefined] 当前实施状态补充（覆盖第 19 节当时的“未实现”快照，但不删除历史）：rules snapshot/classification、candidate workbook、staging dependency builder、独立 full-study metadata、snapshot comparison set、三 scope runner、completeness gate、post-run core-index、coverage、人工查看 XLSX、atomic promotion executor、crash recovery、metadata replay 和 rule-specific staging augmentation 均已有代码与回归测试。尚未完成的正式验收仍包括：全局 rules-snapshot comparison 的所有 unresolved/difference 归零或逐项 disposition、完整 revision update 的真实上游回放、真实 active promotion、Windows/用户人工验收及 promotion 后 current pointer 验证。执行时以本补充和后续 dated records 为当前状态，历史表格仅作当时快照。
+[2026-12-07 gpt-6.2-sol undefined] §15 第 5–8 步补充：rule-specific manifest 已接入 independent full-study builder 与 rules-snapshot comparison builder。它只按 manifest 声明的 `(SDTMIG version, CORE ID, target)` 替换同一 rule 的 `<UNRESOLVED>` pattern，不扩展 generic inventory，也不为其他 CORE ID 复用 APDM fixture；manifest revision mismatch、classification 中不存在对应 CORE ID 或字段不完整时 fail closed。
+
+真实 staging 回放结果：完整三 scope CORE 执行 174 scenarios、2,991 canonical comparison keys；normalized `MATCH=2388`、`EXPECTED_CONTEXT_DIFFERENCE=603`、`DIFFERENCE=0`、`UNCOVERED=0`、`BLOCKED=0`，`unexplained=0`；post-run core-index 为 87 unique CORE IDs/2,991 entries，coverage uncovered=0，人工 Excel 已写入并 reopen。候选 workbook 仍报告 79 条没有现有 Excel evidence 的 eligible entries；该 independent Excel-chain blocker 尚未有 disposition，因此不得 promotion。
+[2026-12-07 gpt-6.2-sol undefined] promotion gate 增量：`run_rules_evidence_update.py` 现在显式输出 `promotion_gate`；即使 normalized comparison `unexplained=0`，candidate workbook 的 79 条 `UNCOVERED` eligible evidence 仍使 gate=`BLOCKED`。新增 orchestrator 断言；完整 `tests/unit` 更新为 114/114 PASS，ruff、compileall、diff check PASS。
+[2026-12-07 gpt-6.2-sol undefined] promotion contract 增量：新增 `scripts/build_promotion_manifest.py`，staging actual-results 路径自动生成完整 required artifact 清单、source/destination、revision、SHA 和 promotion gate；`promotion_allowed=false` 时 `promote_rules_evidence.py` fail closed。新增 manifest/blocked-gate tests；完整 `tests/unit` 为 116/116 PASS，静态检查通过。当前 79 条 Excel evidence UNCOVERED，故 manifest 明确 BLOCKED，未执行 promotion。
+[2026-12-07 gpt-6.2-sol undefined] 最终 staging 编排回放：同一份真实 global actual-results 重新生成 `90-promotion/promotion-manifest.json`，包含 14 个 required artifact roles、每项 source/destination/revision/SHA；manifest 不登记自身 hash，`promotion_allowed=false`，唯一 blocker 为 candidate workbook 的 79 条 UNCOVERED evidence。active resource/current pointer 未修改。
+[2026-12-07 gpt-6.2-sol undefined] 记录更正：当前 candidate workbook 的发布阻塞不只包含 79 条 UNCOVERED，还包含 30 条 BLOCKED（UNRESOLVED=0）；三类异常共 109 条，必须逐项补齐或形成明确 disposition 后才可 promotion。gate 已输出三类计数。
+[2026-12-07 gpt-6.2-sol undefined] evidence gate 可追溯性补充：新增 `scripts/build_evidence_completeness_report.py`，从候选 workbook 的 `自动异常` sheet 逐条导出异常状态、version、CORE ID、target pattern、related domain、rule hash 和原因；报告随 staging 产物生成并纳入 15 项 promotion artifact 清单。新增测试后完整 `tests/unit` 为 117/117 PASS，promotion 仍因 79 UNCOVERED + 30 BLOCKED 阻止。
+[2026-12-07 gpt-6.2-sol undefined] 最终 staging 复核：`evidence-completeness.json` 逐条记录 109 个异常（BLOCKED=30、UNCOVERED=79），promotion manifest 已扩展为 15 个 artifact，report SHA 已纳入清单；gate 明确 `promotion_allowed=false`。
+[2026-12-07 gpt-6.2-sol undefined] §15/§16 施工复核：候选 workbook evidence gate 与 rules-derived comparison gate 已明确分离。固定 v1.0.0 staging 的 rules-snapshot comparison 已完成 2,991 个 canonical key，`MATCH=2388`、`EXPECTED_CONTEXT_DIFFERENCE=603`、`DIFFERENCE=0`、`UNCOVERED=0`、`BLOCKED=0`、`unexplained=0`；但 candidate workbook 的 `evidence-completeness.json` 仍报告 109 条异常（`UNCOVERED=79`、`BLOCKED=30`、`UNRESOLVED=0`）。79 条主要是动态/模式化 target 的 Excel evidence 缺口，30 条来自 10 个 CORE ID 在三个 SDTMIG 版本均没有 target domain pattern。该情况不允许通过删除 comparison key、复用 full-study mapping 或猜测 domain 来消除；必须补可追溯 evidence、提供独立 inventory/rule-specific recipe，或形成明确 BLOCKED disposition 后重新执行 §15 第 3–10 步。promotion 继续保持 fail closed，当前 active resources、current pointer、vendor/core、rules/cache 均未修改。
+[2026-12-07 gpt-6.2-sol undefined] §15 施工增量：`evidence-completeness.json` 在逐条异常外增加稳定的 `group_counts` 和 `affected_core_ids` 聚合字段，供后续自动分派 evidence/inventory 处理；该摘要不能把 `UNCOVERED`/`BLOCKED` 变成 PASS，也不能替代逐条 provenance。focused test 1/1 PASS，当前 staging 计数仍为 BLOCKED=30、UNCOVERED=79。
+[2026-12-07 gpt-6.2-sol undefined] 聚合摘要改动完成回归：完整 `tests/unit` 117/117 PASS，ruff、compileall、git diff check PASS。该增量不改变前述 promotion blocker，active resources/current pointer 仍未修改。
+
+[2026-12-07 gpt-6.2-sol undefined] §15 implementation update：修正 `domains.Exclude` 的 inventory-minus-exclusion 展开和 exact self-domain `NON_CROSS_DOMAIN` 分类；新增 `自动覆盖`/`GUIDANCE_COVERED` 作为单域建议覆盖动态规则的机器追溯状态，不伪造规则证据。隔离 Python 3.12 + PySide6-Essentials、`QT_QPA_PLATFORM=offscreen` 下完整 `tests/unit` 为 122/122 PASS，ruff、compileall、git diff check PASS。
+
+[2026-12-07 gpt-6.2-sol undefined] §15 第 7–9 步最终 staging 回放完成：固定 Verisian CORE SQL Engine 执行 174 scenarios、4665 canonical comparison entries；runner `blocked=0/failed=0/uncovered=0`，normalized `MATCH=3390`、`EXPECTED_CONTEXT_DIFFERENCE=1275`、`DIFFERENCE=0`、`UNEXPLAINED=0`。post-run core-index 为 96 unique CORE IDs/4665 entries，coverage uncovered=0，人工查看 Excel 已 reopen，promotion manifest 为 READY。此前 `/tmp` 磁盘不足导致的半成品回放已丢弃，不能作为证据。
+
+[2026-12-07 gpt-6.2-sol undefined] 当前仍未执行 §15 第 10 步的 active promotion：`resources/rule-evidence/index.json` 未切换，active workbook/dependency/catalog、vendor/core、rules/cache、resolver 和历史 corpus 均未修改。下一步如需发布，应在用户明确授权后按 atomic promotion contract 执行并验证 pointer commit point、journal recovery 和 no-mixed-revision。
+
+[2026-12-07 gpt-6.2-sol undefined] current-pointer 现状补充：仓库基线当前没有 `resources/rule-evidence/index.json`，因此本轮 staging 不创建或猜测 current revision。首次 promotion 必须把完整 artifact set 写入版本目录并验证后，才由 `index.json` 作为唯一 commit authority 原子创建/切换；在此之前现有 compatibility paths 继续保持原样。
+
+[2026-12-07 gpt-6.2-sol undefined] §15 第 10 步 preflight 修正：promotion executor 现在允许真实 `/tmp` staging source，但只接受 manifest `source_staging_path` 下的绝对路径；destination 仍必须仓库内。外部 source 成功路径和越界拒绝路径均有测试，完整回归更新为 124/124 PASS。该修正只补齐发布接口，不改变 atomic pointer、journal recovery 或 artifact contract。
+
+[2026-12-07 gpt-6.2-sol undefined] §15 第 10 步已实际完成：v1.0.0 的 15 项 required artifact 已写入版本目录并通过 destination SHA 校验，active compatibility files 以原子替换更新，最后创建并切换 `resources/rule-evidence/index.json`。发布后验证为 `PROMOTED`、journal=`COMMITTED`、no-mixed-revision PASS；默认 CORE ID query 已验证 current pointer。随后修正 post-run index 缺失 `evidence_source` 的查询兼容性，完整回归更新为 125/125 PASS。
+
+[2026-12-07 gpt-6.2-sol undefined] §15 当前 revision 生命周期已闭合：staging → gates → promotion-manifest → revision directory → active compatibility files → pointer commit point → post-promotion SHA/journal/query verification。后续 rules revision 更新必须从新的 staging 重新生成整套 artifact，不得直接覆盖当前 revision 或按文件复制时间判断 current。
+
+[2026-12-07 gpt-6.2-sol undefined] promotion 顺序审计补充：修正 executor，使 `WRITING_REVISION` 阶段不触碰 active compatibility paths；只有进入 `PREPARING_ACTIVE` 并记录旧 SHA/备份后才允许替换 active files。该修正由 promotion focused 10/10 与完整 125/125 回归覆盖。已发布 v1.0.0 未发生失败或 mixed revision，但其成功发布前的 journal old SHA 不作为未来 rollback 证据；后续 promotion 使用修正实现。
+
+[2026-12-07 gpt-6.2-sol undefined] §15 收尾自动验收：active workbook/JSON/`core-index`/normalized comparison 均 reopen 通过；对已 PROMOTED pointer 执行 recovery 返回 `COMMITTED` 且未回滚。自动化施工范围已闭合；Windows/package 和用户界面人工验收仍是独立待办，不伪称已完成。
+
+## 22. 最终自动验收状态（2026-12-07）
+
+以下记录是对第 16 节历史复选框的当前证据补充，不删除或改写原记录：
+
+| 验收项 | 当前状态 | 证据 |
+| --- | --- | --- |
+| rules snapshot / classification 全量无 silent omission | PASS | 1619/1619；completeness gate PASS |
+| comparison 由 rules snapshot 驱动 | PASS | 4665 canonical keys；不依赖 Excel evidence 集合 |
+| Excel chain 与 full-study chain 独立 | PASS | 两个 source pipeline、独立 builder 和独立 JSON |
+| staging CLI 与 active resource 隔离 | PASS | staging replay、路径门禁和 tests/unit |
+| snapshot/workbook/generator | PASS | 固定 CORE CLI/cache 生成并 reopen |
+| active compatibility 与 revision artifact | PASS | v1.0.0 已 atomic promotion |
+| workbook 自动 sheet | PASS | 规则快照、版本差异、自动异常、自动覆盖、校验汇总均存在 |
+| BLOCKED/UNRESOLVED/UNCOVERED/DIFFERENCE 不静默 PASS | PASS | evidence-completeness 与 normalized comparison gates |
+| provenance / SHA / source pipeline | PASS | 15 项 manifest、pointer、result、journal 一致 |
+| canonical comparison key | PASS | revision + version + target + CORE ID |
+| 三 scope native evidence | PASS | 174 scenarios、输入文件/SHA/status/reason 保留 |
+| post-run core-index 职责 | PASS | 仅由 actual CORE run 生成，未作为 resolver 输入 |
+| current pointer/query/history | PASS | `index.json` PROMOTED；默认 query 和 `--index` 均验证 |
+| regression baseline 生命周期 | PASS | revision manifest 发布，历史 global corpus 未覆盖 |
+| XLSX/JSON/SQLite reopen | PASS | active reopen、staging reopen、post-run artifacts reopen |
+| 应用回归 | PASS（自动） | 隔离 Python 3.12/offscreen `tests/unit` 125/125 |
+| `UNEXPLAINED` | PASS | MATCH=3390、EXPECTED_CONTEXT_DIFFERENCE=1275、DIFFERENCE=0、UNEXPLAINED=0 |
+
+仍未完成的不是自动化施工门禁，而是 Windows/package 和用户界面人工验收；在取得该人工证据前，不将其表述为用户端最终验收完成。
+
+[2026-12-07 gpt-6.2-sol undefined] Windows 门槛核对补充：本机源码与现有 macOS bundle smoke/probe 均通过，但 probe 为 fake engine 且 `validation_available=false`；由于没有 PowerShell/Windows 11 x64 runtime，本次不宣称 Windows package 或真实用户端验收完成。

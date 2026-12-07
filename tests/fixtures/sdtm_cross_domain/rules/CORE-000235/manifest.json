@@ -1,0 +1,360 @@
+{
+  "core_id": "CORE-000235",
+  "rules_revision": "v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d",
+  "scenarios": [
+    {
+      "candidate_domains": [
+        "APDM",
+        "DM",
+        "LB",
+        "POOLDEF"
+      ],
+      "core_id": "CORE-000235",
+      "expected_context_domains": [
+        "DM",
+        "POOLDEF"
+      ],
+      "fixture_path": "tests/fixtures/sdtm_cross_domain/rules/CORE-000235/G-3.2-APDM",
+      "fixture_type": "rule-specific",
+      "readback": {
+        "APDM": {
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "RSUBJID",
+            "SEQ"
+          ],
+          "dataset_domain": "APDM",
+          "key_values": {
+            "DOMAIN": "APDM",
+            "RSUBJID": "P001",
+            "STUDYID": "AP-TEST",
+            "USUBJID": "P001"
+          },
+          "missing_values": {
+            "DOMAIN": 0,
+            "RSUBJID": 0,
+            "SEQ": 0,
+            "STUDYID": 0,
+            "USUBJID": 0
+          },
+          "readback_status": "PASS",
+          "row_count": 1,
+          "sha256": "0fb25529f52a4537f0c225905fd824e80383d3be886df6e5567448f9c278ff69"
+        },
+        "DM": {
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "SEQ"
+          ],
+          "dataset_domain": "DM",
+          "key_values": {
+            "DOMAIN": "DM",
+            "STUDYID": "AP-TEST",
+            "USUBJID": "P001"
+          },
+          "missing_values": {
+            "DOMAIN": 0,
+            "SEQ": 0,
+            "STUDYID": 0,
+            "USUBJID": 0
+          },
+          "readback_status": "PASS",
+          "row_count": 1,
+          "sha256": "00182f5a8dbd78414d5f595d1bcaf122f0ae6ccb3a6f0c2c9cd278a855f080c4"
+        },
+        "LB": {
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "SEQ"
+          ],
+          "dataset_domain": "LB",
+          "key_values": {
+            "DOMAIN": "LB",
+            "STUDYID": "AP-TEST",
+            "USUBJID": "P001"
+          },
+          "missing_values": {
+            "DOMAIN": 0,
+            "SEQ": 0,
+            "STUDYID": 0,
+            "USUBJID": 0
+          },
+          "readback_status": "PASS",
+          "row_count": 1,
+          "sha256": "a0a348ddaf9b5b6083697e2562354518da2741d48b79c7b53cf4dfd65bf8ec90"
+        },
+        "POOLDEF": {
+          "columns": [
+            "STUDYID",
+            "POOLID",
+            "DOMAIN"
+          ],
+          "dataset_domain": "POOLDEF",
+          "key_values": {
+            "DOMAIN": "POOLDEF",
+            "POOLID": "POOL1",
+            "STUDYID": "AP-TEST"
+          },
+          "missing_values": {
+            "DOMAIN": 0,
+            "POOLID": 0,
+            "STUDYID": 0
+          },
+          "readback_status": "PASS",
+          "row_count": 1,
+          "sha256": "2237947f4cac8fcac82de67d2ffaa700336afc569d7fc472f149ffd20191e579"
+        }
+      },
+      "scenario_id": "R-CORE-000235-3.2-APDM",
+      "sdtmig_version": "3.2",
+      "target_domain": "APDM",
+      "target_domain_pattern": "AP--",
+      "unrelated_domains": [
+        "LB"
+      ]
+    },
+    {
+      "candidate_domains": [
+        "APDM",
+        "DM",
+        "LB",
+        "POOLDEF"
+      ],
+      "core_id": "CORE-000235",
+      "expected_context_domains": [
+        "DM",
+        "POOLDEF"
+      ],
+      "fixture_path": "tests/fixtures/sdtm_cross_domain/rules/CORE-000235/G-3.3-APDM",
+      "fixture_type": "rule-specific",
+      "readback": {
+        "APDM": {
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "RSUBJID",
+            "SEQ"
+          ],
+          "dataset_domain": "APDM",
+          "key_values": {
+            "DOMAIN": "APDM",
+            "RSUBJID": "P001",
+            "STUDYID": "AP-TEST",
+            "USUBJID": "P001"
+          },
+          "missing_values": {
+            "DOMAIN": 0,
+            "RSUBJID": 0,
+            "SEQ": 0,
+            "STUDYID": 0,
+            "USUBJID": 0
+          },
+          "readback_status": "PASS",
+          "row_count": 1,
+          "sha256": "0fb25529f52a4537f0c225905fd824e80383d3be886df6e5567448f9c278ff69"
+        },
+        "DM": {
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "SEQ"
+          ],
+          "dataset_domain": "DM",
+          "key_values": {
+            "DOMAIN": "DM",
+            "STUDYID": "AP-TEST",
+            "USUBJID": "P001"
+          },
+          "missing_values": {
+            "DOMAIN": 0,
+            "SEQ": 0,
+            "STUDYID": 0,
+            "USUBJID": 0
+          },
+          "readback_status": "PASS",
+          "row_count": 1,
+          "sha256": "00182f5a8dbd78414d5f595d1bcaf122f0ae6ccb3a6f0c2c9cd278a855f080c4"
+        },
+        "LB": {
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "SEQ"
+          ],
+          "dataset_domain": "LB",
+          "key_values": {
+            "DOMAIN": "LB",
+            "STUDYID": "AP-TEST",
+            "USUBJID": "P001"
+          },
+          "missing_values": {
+            "DOMAIN": 0,
+            "SEQ": 0,
+            "STUDYID": 0,
+            "USUBJID": 0
+          },
+          "readback_status": "PASS",
+          "row_count": 1,
+          "sha256": "a0a348ddaf9b5b6083697e2562354518da2741d48b79c7b53cf4dfd65bf8ec90"
+        },
+        "POOLDEF": {
+          "columns": [
+            "STUDYID",
+            "POOLID",
+            "DOMAIN"
+          ],
+          "dataset_domain": "POOLDEF",
+          "key_values": {
+            "DOMAIN": "POOLDEF",
+            "POOLID": "POOL1",
+            "STUDYID": "AP-TEST"
+          },
+          "missing_values": {
+            "DOMAIN": 0,
+            "POOLID": 0,
+            "STUDYID": 0
+          },
+          "readback_status": "PASS",
+          "row_count": 1,
+          "sha256": "2237947f4cac8fcac82de67d2ffaa700336afc569d7fc472f149ffd20191e579"
+        }
+      },
+      "scenario_id": "R-CORE-000235-3.3-APDM",
+      "sdtmig_version": "3.3",
+      "target_domain": "APDM",
+      "target_domain_pattern": "AP--",
+      "unrelated_domains": [
+        "LB"
+      ]
+    },
+    {
+      "candidate_domains": [
+        "APDM",
+        "DM",
+        "LB",
+        "POOLDEF"
+      ],
+      "core_id": "CORE-000235",
+      "expected_context_domains": [
+        "DM",
+        "POOLDEF"
+      ],
+      "fixture_path": "tests/fixtures/sdtm_cross_domain/rules/CORE-000235/G-3.4-APDM",
+      "fixture_type": "rule-specific",
+      "readback": {
+        "APDM": {
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "RSUBJID",
+            "SEQ"
+          ],
+          "dataset_domain": "APDM",
+          "key_values": {
+            "DOMAIN": "APDM",
+            "RSUBJID": "P001",
+            "STUDYID": "AP-TEST",
+            "USUBJID": "P001"
+          },
+          "missing_values": {
+            "DOMAIN": 0,
+            "RSUBJID": 0,
+            "SEQ": 0,
+            "STUDYID": 0,
+            "USUBJID": 0
+          },
+          "readback_status": "PASS",
+          "row_count": 1,
+          "sha256": "0fb25529f52a4537f0c225905fd824e80383d3be886df6e5567448f9c278ff69"
+        },
+        "DM": {
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "SEQ"
+          ],
+          "dataset_domain": "DM",
+          "key_values": {
+            "DOMAIN": "DM",
+            "STUDYID": "AP-TEST",
+            "USUBJID": "P001"
+          },
+          "missing_values": {
+            "DOMAIN": 0,
+            "SEQ": 0,
+            "STUDYID": 0,
+            "USUBJID": 0
+          },
+          "readback_status": "PASS",
+          "row_count": 1,
+          "sha256": "00182f5a8dbd78414d5f595d1bcaf122f0ae6ccb3a6f0c2c9cd278a855f080c4"
+        },
+        "LB": {
+          "columns": [
+            "STUDYID",
+            "USUBJID",
+            "DOMAIN",
+            "SEQ"
+          ],
+          "dataset_domain": "LB",
+          "key_values": {
+            "DOMAIN": "LB",
+            "STUDYID": "AP-TEST",
+            "USUBJID": "P001"
+          },
+          "missing_values": {
+            "DOMAIN": 0,
+            "SEQ": 0,
+            "STUDYID": 0,
+            "USUBJID": 0
+          },
+          "readback_status": "PASS",
+          "row_count": 1,
+          "sha256": "a0a348ddaf9b5b6083697e2562354518da2741d48b79c7b53cf4dfd65bf8ec90"
+        },
+        "POOLDEF": {
+          "columns": [
+            "STUDYID",
+            "POOLID",
+            "DOMAIN"
+          ],
+          "dataset_domain": "POOLDEF",
+          "key_values": {
+            "DOMAIN": "POOLDEF",
+            "POOLID": "POOL1",
+            "STUDYID": "AP-TEST"
+          },
+          "missing_values": {
+            "DOMAIN": 0,
+            "POOLID": 0,
+            "STUDYID": 0
+          },
+          "readback_status": "PASS",
+          "row_count": 1,
+          "sha256": "2237947f4cac8fcac82de67d2ffaa700336afc569d7fc472f149ffd20191e579"
+        }
+      },
+      "scenario_id": "R-CORE-000235-3.4-APDM",
+      "sdtmig_version": "3.4",
+      "target_domain": "APDM",
+      "target_domain_pattern": "AP--",
+      "unrelated_domains": [
+        "LB"
+      ]
+    }
+  ],
+  "schema_version": 1,
+  "source_pipeline": "rule-specific-fixture-generator",
+  "target_domain_pattern": "AP--"
+}

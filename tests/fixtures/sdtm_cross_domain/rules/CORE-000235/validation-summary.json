@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "rules_revision": "v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d",
+  "core_id": "CORE-000235",
+  "target_domain_pattern": "AP--",
+  "target_domain": "APDM",
+  "fixture_type": "rule-specific",
+  "validation_commit_sha": "30e4b5b51abfc7837df342e80e56b7f46321ce1b",
+  "validation_worktree": "working tree contained the staging implementation changes; active resources were unchanged",
+  "normalized_comparison": {
+    "entries": 3,
+    "comparison_status": "EXPECTED_CONTEXT_DIFFERENCE",
+    "unexplained": 0
+  },
+  "expected_context_domains": [
+    "DM",
+    "POOLDEF"
+  ],
+  "file_sha256": {
+    "apdm.xpt": "0fb25529f52a4537f0c225905fd824e80383d3be886df6e5567448f9c278ff69",
+    "dm.xpt": "00182f5a8dbd78414d5f595d1bcaf122f0ae6ccb3a6f0c2c9cd278a855f080c4",
+    "pooldef.xpt": "2237947f4cac8fcac82de67d2ffaa700336afc569d7fc472f149ffd20191e579",
+    "lb.xpt": "a0a348ddaf9b5b6083697e2562354518da2741d48b79c7b53cf4dfd65bf8ec90"
+  },
+  "versions": {
+    "3.2": {
+      "target_only": {"domains": ["APDM"], "core_status": "ISSUE REPORTED"},
+      "mapped_context": {"domains": ["APDM", "DM", "POOLDEF"], "core_status": "SUCCESS"},
+      "full_study": {"domains": ["APDM", "DM", "LB", "POOLDEF"], "core_status": "SUCCESS"},
+      "comparison_status": "EXPECTED_CONTEXT_DIFFERENCE"
+    },
+    "3.3": {
+      "target_only": {"domains": ["APDM"], "core_status": "ISSUE REPORTED"},
+      "mapped_context": {"domains": ["APDM", "DM", "POOLDEF"], "core_status": "SUCCESS"},
+      "full_study": {"domains": ["APDM", "DM", "LB", "POOLDEF"], "core_status": "SUCCESS"},
+      "comparison_status": "EXPECTED_CONTEXT_DIFFERENCE"
+    },
+    "3.4": {
+      "target_only": {"domains": ["APDM"], "core_status": "ISSUE REPORTED"},
+      "mapped_context": {"domains": ["APDM", "DM", "POOLDEF"], "core_status": "SUCCESS"},
+      "full_study": {"domains": ["APDM", "DM", "LB", "POOLDEF"], "core_status": "SUCCESS"},
+      "comparison_status": "EXPECTED_CONTEXT_DIFFERENCE"
+    }
+  },
+  "interpretation": "After staging-only rule-specific workbook augmentation, the Excel-mapped context selects DM/POOLDEF for APDM and reproduces the full-study CORE-000235 target result for all three SDTMIG versions. The normalized status is EXPECTED_CONTEXT_DIFFERENCE because target-only intentionally omits context; mapped/full target behavior matches.",
+  "promotion_allowed": false,
+  "promotion_block_reason": "The augmentation is staging-only; active workbook/dependency resources have not been promoted."
+}

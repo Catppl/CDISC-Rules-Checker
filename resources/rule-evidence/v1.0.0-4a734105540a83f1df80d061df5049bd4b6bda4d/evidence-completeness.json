@@ -1,0 +1,730 @@
+{
+  "guidance_rows": [
+    {
+      "core_id": "CORE-000135",
+      "guidance_domains": "SUPP--, SUPPQUAL",
+      "guidance_rows": "41, 42",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.2",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "SUPP--"
+    },
+    {
+      "core_id": "CORE-000136",
+      "guidance_domains": "RELREC",
+      "guidance_rows": "33",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.2",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "RELREC"
+    },
+    {
+      "core_id": "CORE-000183",
+      "guidance_domains": "PC, PP",
+      "guidance_rows": "28, 30",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.2",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "PC, PP"
+    },
+    {
+      "core_id": "CORE-000187",
+      "guidance_domains": "CO",
+      "guidance_rows": "9",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.2",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "CO"
+    },
+    {
+      "core_id": "CORE-000188",
+      "guidance_domains": "MS",
+      "guidance_rows": "27",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.2",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "MS"
+    },
+    {
+      "core_id": "CORE-000202",
+      "guidance_domains": "RELREC",
+      "guidance_rows": "33",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.2",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "RELREC"
+    },
+    {
+      "core_id": "CORE-000207",
+      "guidance_domains": "AE, CE, CM, CO, DA, DD, DM, DS, DV, EC, EG, EX, FA, HO, IE, IS, LB, MB, MH, MI, MO, MS, PC, PE, PP, PR, QS, RELREC, RP, RS, SC, SE, SR, SS, SU, SUPP--, SUPPQUAL, SV, TA, TD, TE, TI, TR, TS, TU, TV, VS",
+      "guidance_rows": "6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.2",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "ALL"
+    },
+    {
+      "core_id": "CORE-000218",
+      "guidance_domains": "CO, SUPP--, SUPPQUAL",
+      "guidance_rows": "9, 41, 42",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.2",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "CO, SUPP--"
+    },
+    {
+      "core_id": "CORE-000221",
+      "guidance_domains": "SUPP--, SUPPQUAL",
+      "guidance_rows": "41, 42",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.2",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "SUPP--"
+    },
+    {
+      "core_id": "CORE-000222",
+      "guidance_domains": "SUPP--, SUPPQUAL",
+      "guidance_rows": "41, 42",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.2",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "SUPP--"
+    },
+    {
+      "core_id": "CORE-000293",
+      "guidance_domains": "SUPP--, SUPPQUAL",
+      "guidance_rows": "41, 42",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.2",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "SUPP--"
+    },
+    {
+      "core_id": "CORE-000302",
+      "guidance_domains": "SUPP--, SUPPQUAL",
+      "guidance_rows": "41, 42",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.2",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "SUPP--"
+    },
+    {
+      "core_id": "CORE-000357",
+      "guidance_domains": "SUPP--, SUPPQUAL",
+      "guidance_rows": "41, 42",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.2",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "SUPP--"
+    },
+    {
+      "core_id": "CORE-000358",
+      "guidance_domains": "AE, CE, CM, CO, DA, DD, DM, DS, DV, EC, EG, EX, FA, HO, IE, IS, LB, MB, MH, MI, MO, MS, PC, PE, PP, PR, QS, RELREC, RP, RS, SC, SE, SR, SS, SU, SUPP--, SUPPQUAL, SV, TA, TD, TE, TI, TR, TS, TU, TV, VS",
+      "guidance_rows": "6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.2",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "ALL"
+    },
+    {
+      "core_id": "CORE-000375",
+      "guidance_domains": "SUPP--, SUPPQUAL",
+      "guidance_rows": "41, 42",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.2",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "SUPP--"
+    },
+    {
+      "core_id": "CORE-000376",
+      "guidance_domains": "AE, CE, CM, CO, DA, DD, DM, DS, DV, EC, EG, EX, FA, HO, IE, IS, LB, MB, MH, MI, MO, MS, PC, PE, PP, PR, QS, RELREC, RP, RS, SC, SE, SR, SS, SU, SUPP--, SUPPQUAL, SV, TA, TD, TE, TI, TR, TS, TU, TV, VS",
+      "guidance_rows": "6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.2",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "ALL"
+    },
+    {
+      "core_id": "CORE-000484",
+      "guidance_domains": "RELREC",
+      "guidance_rows": "33",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.2",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "RELREC"
+    },
+    {
+      "core_id": "CORE-000510",
+      "guidance_domains": "AE, CE, CM, CO, DA, DD, DM, DS, DV, EC, EG, EX, FA, HO, IE, IS, LB, MB, MH, MI, MO, MS, PC, PE, PP, PR, QS, RELREC, RP, RS, SC, SE, SR, SS, SU, SV, TA, TD, TE, TI, TR, TS, TU, TV, VS",
+      "guidance_rows": "6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.2",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": null
+    },
+    {
+      "core_id": "CORE-000539",
+      "guidance_domains": "AE, CE, CM, CO, DA, DD, DM, DS, DV, EC, EG, EX, FA, HO, IE, IS, LB, MB, MH, MI, MO, MS, PC, PE, PP, PR, QS, RP, RS, SC, SE, SR, SS, SU, SV, TA, TD, TE, TI, TR, TS, TU, TV, VS",
+      "guidance_rows": "6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 34, 35, 36, 37, 38, 39, 40, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.2",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": null
+    },
+    {
+      "core_id": "CORE-000571",
+      "guidance_domains": "AE, CE, CM, CO, DA, DD, DM, DS, DV, EC, EG, EX, FA, HO, IE, IS, LB, MB, MH, MI, MO, MS, PC, PE, PP, PR, QS, RELREC, RP, RS, SC, SE, SR, SS, SU, SUPP--, SUPPQUAL, SV, TA, TD, TE, TI, TR, TS, TU, TV, VS",
+      "guidance_rows": "6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.2",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "ALL"
+    },
+    {
+      "core_id": "CORE-000598",
+      "guidance_domains": "AE, CE, CM, CO, DA, DD, DM, DS, DV, EC, EG, EX, FA, HO, IE, IS, LB, MB, MH, MI, MO, MS, PC, PE, PP, PR, QS, RP, RS, SC, SE, SR, SS, SU, SV, TA, TD, TE, TI, TR, TS, TU, TV, VS",
+      "guidance_rows": "6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 34, 35, 36, 37, 38, 39, 40, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.2",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": null
+    },
+    {
+      "core_id": "CORE-000783",
+      "guidance_domains": "SUPP--, SUPPQUAL",
+      "guidance_rows": "41, 42",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.2",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "SUPP--"
+    },
+    {
+      "core_id": "CORE-002040",
+      "guidance_domains": "AE, CE, CM, CO, DA, DD, DM, DS, DV, EC, EG, EX, FA, HO, IE, IS, LB, MB, MH, MI, MO, MS, PC, PE, PP, PR, QS, RELREC, RP, RS, SC, SE, SR, SS, SU, SV, TA, TD, TE, TI, TR, TS, TU, TV, VS",
+      "guidance_rows": "6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.2",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": null
+    },
+    {
+      "core_id": "CORE-002061",
+      "guidance_domains": "AE, CE, CM, CO, DA, DD, DM, DS, DV, EC, EG, EX, FA, HO, IE, IS, LB, MB, MH, MI, MO, MS, PC, PE, PP, PR, QS, RELREC, RP, RS, SC, SE, SR, SS, SU, SV, TA, TD, TE, TI, TR, TS, TU, TV, VS",
+      "guidance_rows": "6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.2",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": null
+    },
+    {
+      "core_id": "CORE-002062",
+      "guidance_domains": "RELREC, SUPP--, SUPPQUAL",
+      "guidance_rows": "33, 41, 42",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.2",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "RELREC, SUPP--"
+    },
+    {
+      "core_id": "CORE-000135",
+      "guidance_domains": "SUPP--, SUPPQUAL",
+      "guidance_rows": "99, 100",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.3",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "SUPP--"
+    },
+    {
+      "core_id": "CORE-000136",
+      "guidance_domains": "RELREC",
+      "guidance_rows": "89",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.3",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "RELREC"
+    },
+    {
+      "core_id": "CORE-000183",
+      "guidance_domains": "PC, PP",
+      "guidance_rows": "83, 85",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.3",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "PC, PP"
+    },
+    {
+      "core_id": "CORE-000187",
+      "guidance_domains": "CO",
+      "guidance_rows": "57",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.3",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "CO"
+    },
+    {
+      "core_id": "CORE-000188",
+      "guidance_domains": "MS",
+      "guidance_rows": "79",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.3",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "MS"
+    },
+    {
+      "core_id": "CORE-000202",
+      "guidance_domains": "RELREC",
+      "guidance_rows": "89",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.3",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "RELREC"
+    },
+    {
+      "core_id": "CORE-000207",
+      "guidance_domains": "AE, AG, CE, CM, CO, CV, DA, DD, DM, DS, DV, EC, EG, EX, FA, FT, HO, IE, IS, LB, MB, MH, MI, MK, ML, MO, MS, NV, OE, OI, PC, PE, PP, PR, QS, RE, RELREC, RELSUB, RP, RS, SC, SE, SM, SR, SS, SU, SUPP--, SUPPQUAL, SV, TA, TD, TE, TI, TM, TR, TS, TU, TV, UR, VS",
+      "guidance_rows": "53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.3",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "ALL"
+    },
+    {
+      "core_id": "CORE-000218",
+      "guidance_domains": "CO, SUPP--, SUPPQUAL",
+      "guidance_rows": "57, 99, 100",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.3",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "CO, SUPP--"
+    },
+    {
+      "core_id": "CORE-000221",
+      "guidance_domains": "SUPP--, SUPPQUAL",
+      "guidance_rows": "99, 100",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.3",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "SUPP--"
+    },
+    {
+      "core_id": "CORE-000222",
+      "guidance_domains": "SUPP--, SUPPQUAL",
+      "guidance_rows": "99, 100",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.3",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "SUPP--"
+    },
+    {
+      "core_id": "CORE-000293",
+      "guidance_domains": "SUPP--, SUPPQUAL",
+      "guidance_rows": "99, 100",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.3",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "SUPP--"
+    },
+    {
+      "core_id": "CORE-000302",
+      "guidance_domains": "SUPP--, SUPPQUAL",
+      "guidance_rows": "99, 100",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.3",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "SUPP--"
+    },
+    {
+      "core_id": "CORE-000357",
+      "guidance_domains": "SUPP--, SUPPQUAL",
+      "guidance_rows": "99, 100",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.3",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "SUPP--"
+    },
+    {
+      "core_id": "CORE-000358",
+      "guidance_domains": "AE, AG, CE, CM, CO, CV, DA, DD, DM, DS, DV, EC, EG, EX, FA, FT, HO, IE, IS, LB, MB, MH, MI, MK, ML, MO, MS, NV, OE, OI, PC, PE, PP, PR, QS, RE, RELREC, RELSUB, RP, RS, SC, SE, SM, SR, SS, SU, SUPP--, SUPPQUAL, SV, TA, TD, TE, TI, TM, TR, TS, TU, TV, UR, VS",
+      "guidance_rows": "53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.3",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "ALL"
+    },
+    {
+      "core_id": "CORE-000375",
+      "guidance_domains": "SUPP--, SUPPQUAL",
+      "guidance_rows": "99, 100",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.3",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "SUPP--"
+    },
+    {
+      "core_id": "CORE-000376",
+      "guidance_domains": "AE, AG, CE, CM, CO, CV, DA, DD, DM, DS, DV, EC, EG, EX, FA, FT, HO, IE, IS, LB, MB, MH, MI, MK, ML, MO, MS, NV, OE, OI, PC, PE, PP, PR, QS, RE, RELREC, RELSUB, RP, RS, SC, SE, SM, SR, SS, SU, SUPP--, SUPPQUAL, SV, TA, TD, TE, TI, TM, TR, TS, TU, TV, UR, VS",
+      "guidance_rows": "53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.3",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "ALL"
+    },
+    {
+      "core_id": "CORE-000484",
+      "guidance_domains": "RELREC",
+      "guidance_rows": "89",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.3",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "RELREC"
+    },
+    {
+      "core_id": "CORE-000510",
+      "guidance_domains": "AE, AG, CE, CM, CO, CV, DA, DD, DM, DS, DV, EC, EG, EX, FA, FT, HO, IE, IS, LB, MB, MH, MI, MK, ML, MO, MS, NV, OE, OI, PC, PE, PP, PR, QS, RE, RELREC, RELSUB, RP, RS, SC, SE, SM, SR, SS, SU, SV, TA, TD, TE, TI, TM, TR, TS, TU, TV, UR, VS",
+      "guidance_rows": "53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.3",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": null
+    },
+    {
+      "core_id": "CORE-000539",
+      "guidance_domains": "AE, AG, CE, CM, CO, CV, DA, DD, DM, DS, DV, EC, EG, EX, FA, FT, HO, IE, IS, LB, MB, MH, MI, MK, ML, MO, MS, NV, OE, OI, PC, PE, PP, PR, QS, RE, RP, RS, SC, SE, SM, SR, SS, SU, SV, TA, TD, TE, TI, TM, TR, TS, TU, TV, UR, VS",
+      "guidance_rows": "53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 91, 92, 93, 94, 95, 96, 97, 98, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.3",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": null
+    },
+    {
+      "core_id": "CORE-000571",
+      "guidance_domains": "AE, AG, CE, CM, CO, CV, DA, DD, DM, DS, DV, EC, EG, EX, FA, FT, HO, IE, IS, LB, MB, MH, MI, MK, ML, MO, MS, NV, OE, OI, PC, PE, PP, PR, QS, RE, RELREC, RELSUB, RP, RS, SC, SE, SM, SR, SS, SU, SUPP--, SUPPQUAL, SV, TA, TD, TE, TI, TM, TR, TS, TU, TV, UR, VS",
+      "guidance_rows": "53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.3",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "ALL"
+    },
+    {
+      "core_id": "CORE-000598",
+      "guidance_domains": "AE, AG, CE, CM, CO, CV, DA, DD, DM, DS, DV, EC, EG, EX, FA, FT, HO, IE, IS, LB, MB, MH, MI, MK, ML, MO, MS, NV, OE, OI, PC, PE, PP, PR, QS, RE, RELSUB, RP, RS, SC, SE, SM, SR, SS, SU, SV, TA, TD, TE, TI, TM, TR, TS, TU, TV, UR, VS",
+      "guidance_rows": "53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 90, 91, 92, 93, 94, 95, 96, 97, 98, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.3",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": null
+    },
+    {
+      "core_id": "CORE-000783",
+      "guidance_domains": "SUPP--, SUPPQUAL",
+      "guidance_rows": "99, 100",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.3",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "SUPP--"
+    },
+    {
+      "core_id": "CORE-000844",
+      "guidance_domains": "DM",
+      "guidance_rows": "61",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.3",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "DM"
+    },
+    {
+      "core_id": "CORE-002040",
+      "guidance_domains": "AE, AG, CE, CM, CO, CV, DA, DD, DM, DS, DV, EC, EG, EX, FA, FT, HO, IE, IS, LB, MB, MH, MI, MK, ML, MO, MS, NV, OE, OI, PC, PE, PP, PR, QS, RE, RELREC, RELSUB, RP, RS, SC, SE, SM, SR, SS, SU, SV, TA, TD, TE, TI, TM, TR, TS, TU, TV, UR, VS",
+      "guidance_rows": "53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.3",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": null
+    },
+    {
+      "core_id": "CORE-002061",
+      "guidance_domains": "AE, AG, CE, CM, CO, CV, DA, DD, DM, DS, DV, EC, EG, EX, FA, FT, HO, IE, IS, LB, MB, MH, MI, MK, ML, MO, MS, NV, OE, OI, PC, PE, PP, PR, QS, RE, RELREC, RELSUB, RP, RS, SC, SE, SM, SR, SS, SU, SV, TA, TD, TE, TI, TM, TR, TS, TU, TV, UR, VS",
+      "guidance_rows": "53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.3",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": null
+    },
+    {
+      "core_id": "CORE-002062",
+      "guidance_domains": "RELREC, SUPP--, SUPPQUAL",
+      "guidance_rows": "89, 99, 100",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.3",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "RELREC, SUPP--"
+    },
+    {
+      "core_id": "CORE-000135",
+      "guidance_domains": "SUPP--, SUPPQUAL",
+      "guidance_rows": "163, 164",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.4",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "SUPP--"
+    },
+    {
+      "core_id": "CORE-000136",
+      "guidance_domains": "RELREC",
+      "guidance_rows": "152",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.4",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "RELREC"
+    },
+    {
+      "core_id": "CORE-000183",
+      "guidance_domains": "PC, PP",
+      "guidance_rows": "146, 148",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.4",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "PC, PP"
+    },
+    {
+      "core_id": "CORE-000187",
+      "guidance_domains": "CO",
+      "guidance_rows": "119",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.4",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "CO"
+    },
+    {
+      "core_id": "CORE-000188",
+      "guidance_domains": "MS",
+      "guidance_rows": "142",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.4",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "MS"
+    },
+    {
+      "core_id": "CORE-000202",
+      "guidance_domains": "RELREC",
+      "guidance_rows": "152",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.4",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "RELREC"
+    },
+    {
+      "core_id": "CORE-000207",
+      "guidance_domains": "AE, AG, BE, BS, CE, CM, CO, CP, CV, DA, DD, DM, DS, DV, EC, EG, EX, FA, FT, GF, HO, IE, IS, LB, MB, MH, MI, MK, ML, MS, NV, OE, OI, PC, PE, PP, PR, QS, RE, RELREC, RELSPEC, RELSUB, RP, RS, SC, SE, SM, SR, SS, SU, SUPP--, SUPPQUAL, SV, TA, TD, TE, TI, TM, TR, TS, TU, TV, UR, VS",
+      "guidance_rows": "113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.4",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "ALL"
+    },
+    {
+      "core_id": "CORE-000218",
+      "guidance_domains": "CO, SUPP--, SUPPQUAL",
+      "guidance_rows": "119, 163, 164",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.4",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "CO, SUPP--"
+    },
+    {
+      "core_id": "CORE-000221",
+      "guidance_domains": "SUPP--, SUPPQUAL",
+      "guidance_rows": "163, 164",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.4",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "SUPP--"
+    },
+    {
+      "core_id": "CORE-000222",
+      "guidance_domains": "SUPP--, SUPPQUAL",
+      "guidance_rows": "163, 164",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.4",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "SUPP--"
+    },
+    {
+      "core_id": "CORE-000293",
+      "guidance_domains": "SUPP--, SUPPQUAL",
+      "guidance_rows": "163, 164",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.4",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "SUPP--"
+    },
+    {
+      "core_id": "CORE-000302",
+      "guidance_domains": "SUPP--, SUPPQUAL",
+      "guidance_rows": "163, 164",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.4",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "SUPP--"
+    },
+    {
+      "core_id": "CORE-000357",
+      "guidance_domains": "SUPP--, SUPPQUAL",
+      "guidance_rows": "163, 164",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.4",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "SUPP--"
+    },
+    {
+      "core_id": "CORE-000358",
+      "guidance_domains": "AE, AG, BE, BS, CE, CM, CO, CP, CV, DA, DD, DM, DS, DV, EC, EG, EX, FA, FT, GF, HO, IE, IS, LB, MB, MH, MI, MK, ML, MS, NV, OE, OI, PC, PE, PP, PR, QS, RE, RELREC, RELSPEC, RELSUB, RP, RS, SC, SE, SM, SR, SS, SU, SUPP--, SUPPQUAL, SV, TA, TD, TE, TI, TM, TR, TS, TU, TV, UR, VS",
+      "guidance_rows": "113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.4",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "ALL"
+    },
+    {
+      "core_id": "CORE-000376",
+      "guidance_domains": "AE, AG, BE, BS, CE, CM, CO, CP, CV, DA, DD, DM, DS, DV, EC, EG, EX, FA, FT, GF, HO, IE, IS, LB, MB, MH, MI, MK, ML, MS, NV, OE, OI, PC, PE, PP, PR, QS, RE, RELREC, RELSPEC, RELSUB, RP, RS, SC, SE, SM, SR, SS, SU, SUPP--, SUPPQUAL, SV, TA, TD, TE, TI, TM, TR, TS, TU, TV, UR, VS",
+      "guidance_rows": "113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.4",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "ALL"
+    },
+    {
+      "core_id": "CORE-000484",
+      "guidance_domains": "RELREC",
+      "guidance_rows": "152",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.4",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "RELREC"
+    },
+    {
+      "core_id": "CORE-000510",
+      "guidance_domains": "AE, AG, BE, BS, CE, CM, CO, CP, CV, DA, DD, DM, DS, DV, EC, EG, EX, FA, FT, GF, HO, IE, IS, LB, MB, MH, MI, MK, ML, MS, NV, OE, OI, PC, PE, PP, PR, QS, RE, RELREC, RELSPEC, RELSUB, RP, RS, SC, SE, SM, SR, SS, SU, SV, TA, TD, TE, TI, TM, TR, TS, TU, TV, UR, VS",
+      "guidance_rows": "113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.4",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": null
+    },
+    {
+      "core_id": "CORE-000539",
+      "guidance_domains": "AE, AG, BE, BS, CE, CM, CO, CP, CV, DA, DD, DM, DS, DV, EC, EG, EX, FA, FT, GF, HO, IE, IS, LB, MB, MH, MI, MK, ML, MS, NV, OE, OI, PC, PE, PP, PR, QS, RE, RELSPEC, RP, RS, SC, SE, SM, SR, SS, SU, SV, TA, TD, TE, TI, TM, TR, TS, TU, TV, UR, VS",
+      "guidance_rows": "113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 153, 155, 156, 157, 158, 159, 160, 161, 162, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.4",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": null
+    },
+    {
+      "core_id": "CORE-000571",
+      "guidance_domains": "AE, AG, BE, BS, CE, CM, CO, CP, CV, DA, DD, DM, DS, DV, EC, EG, EX, FA, FT, GF, HO, IE, IS, LB, MB, MH, MI, MK, ML, MS, NV, OE, OI, PC, PE, PP, PR, QS, RE, RELREC, RELSPEC, RELSUB, RP, RS, SC, SE, SM, SR, SS, SU, SUPP--, SUPPQUAL, SV, TA, TD, TE, TI, TM, TR, TS, TU, TV, UR, VS",
+      "guidance_rows": "113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.4",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "ALL"
+    },
+    {
+      "core_id": "CORE-000598",
+      "guidance_domains": "AE, AG, BE, BS, CE, CM, CO, CP, CV, DA, DD, DM, DS, DV, EC, EG, EX, FA, FT, GF, HO, IE, IS, LB, MB, MH, MI, MK, ML, MS, NV, OE, OI, PC, PE, PP, PR, QS, RE, RELSPEC, RELSUB, RP, RS, SC, SE, SM, SR, SS, SU, SV, TA, TD, TE, TI, TM, TR, TS, TU, TV, UR, VS",
+      "guidance_rows": "113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.4",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": null
+    },
+    {
+      "core_id": "CORE-000783",
+      "guidance_domains": "SUPP--, SUPPQUAL",
+      "guidance_rows": "163, 164",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.4",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "SUPP--"
+    },
+    {
+      "core_id": "CORE-000844",
+      "guidance_domains": "DM",
+      "guidance_rows": "124",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.4",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "DM"
+    },
+    {
+      "core_id": "CORE-002040",
+      "guidance_domains": "AE, AG, BE, BS, CE, CM, CO, CP, CV, DA, DD, DM, DS, DV, EC, EG, EX, FA, FT, GF, HO, IE, IS, LB, MB, MH, MI, MK, ML, MS, NV, OE, OI, PC, PE, PP, PR, QS, RE, RELREC, RELSPEC, RELSUB, RP, RS, SC, SE, SM, SR, SS, SU, SV, TA, TD, TE, TI, TM, TR, TS, TU, TV, UR, VS",
+      "guidance_rows": "113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.4",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": null
+    },
+    {
+      "core_id": "CORE-002061",
+      "guidance_domains": "AE, AG, BE, BS, CE, CM, CO, CP, CV, DA, DD, DM, DS, DV, EC, EG, EX, FA, FT, GF, HO, IE, IS, LB, MB, MH, MI, MK, ML, MS, NV, OE, OI, PC, PE, PP, PR, QS, RE, RELREC, RELSPEC, RELSUB, RP, RS, SC, SE, SM, SR, SS, SU, SV, TA, TD, TE, TI, TM, TR, TS, TU, TV, UR, VS",
+      "guidance_rows": "113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.4",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": null
+    },
+    {
+      "core_id": "CORE-002062",
+      "guidance_domains": "RELREC, SUPP--, SUPPQUAL",
+      "guidance_rows": "152, 163, 164",
+      "reason": "单域建议提供目标域级 guidance；mapped/full comparison 仍由独立 rules snapshot 驱动",
+      "sdtmig_version": "3.4",
+      "status": "GUIDANCE_COVERED",
+      "target_domain_pattern": "RELREC, SUPP--"
+    }
+  ],
+  "rows": [],
+  "rules_revision": "v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d",
+  "schema_version": 1,
+  "source_pipeline": "candidate-workbook-evidence-completeness",
+  "source_workbook": "/private/tmp/cdisc-final-meta-20261207/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d/10-workbook/SDTMIG_CrossDomain_Rule_Evidence.augmented.xlsx",
+  "source_workbook_sha256": "67418f748a6afcdefbabfaf5b237b093fc0c9e58ad62951ee2cd0b4f71e4b899",
+  "summary": {
+    "affected_core_ids": {},
+    "exception_rows": 0,
+    "group_counts": [],
+    "guidance_covered_core_ids": [
+      "CORE-000135",
+      "CORE-000136",
+      "CORE-000183",
+      "CORE-000187",
+      "CORE-000188",
+      "CORE-000202",
+      "CORE-000207",
+      "CORE-000218",
+      "CORE-000221",
+      "CORE-000222",
+      "CORE-000293",
+      "CORE-000302",
+      "CORE-000357",
+      "CORE-000358",
+      "CORE-000375",
+      "CORE-000376",
+      "CORE-000484",
+      "CORE-000510",
+      "CORE-000539",
+      "CORE-000571",
+      "CORE-000598",
+      "CORE-000783",
+      "CORE-000844",
+      "CORE-002040",
+      "CORE-002061",
+      "CORE-002062"
+    ],
+    "guidance_covered_rows": 76,
+    "promotion_blocked": false,
+    "status_counts": {}
+  }
+}

@@ -15,3 +15,5 @@
 ## 更新记录
 
 仅在 CORE Rules Engine 或 rules/cache 更新时追加集成版本记录，填写更新日期、`verisianHQ/cdisc-rules-engine` 上游 CORE 版本、完整 commit SHA、rules/cache revision 和项目集成 revision。仅应用层更新且 CORE 与 rules/cache 未变时无需更新本文件。保留既有记录。
+
+[2026-12-07 gpt-6.2-sol undefined] 对现有 v1.0.0 基线完成 rules snapshot、三范围 CORE 回放和 atomic promotion。上游来源仍为 `verisianHQ/cdisc-rules-engine`，commit `4a734105540a83f1df80d061df5049bd4b6bda4d`，`vendor/RULES_REVISION.txt` 为 `v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d`；本次未更新 CORE/rules/cache 版本，只将已验证的该基线发布为 current revision。

@@ -1,0 +1,137 @@
+{
+  "artifacts": [
+    {
+      "artifact_revision": "v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d",
+      "destination": "resources/SDTMIG_CrossDomain_Rule_Evidence.xlsx",
+      "required": true,
+      "role": "active-workbook",
+      "sha256": "67418f748a6afcdefbabfaf5b237b093fc0c9e58ad62951ee2cd0b4f71e4b899",
+      "source": "/private/tmp/cdisc-final-meta-20261207/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d/10-workbook/SDTMIG_CrossDomain_Rule_Evidence.augmented.xlsx"
+    },
+    {
+      "artifact_revision": "v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d",
+      "destination": "resources/sdtm-domain-dependencies.json",
+      "required": true,
+      "role": "active-dependency-json",
+      "sha256": "0b766bff7bd2e36ee39f8ea1b17d5491273c4fbdf9bfc11eb34eef20a636b083",
+      "source": "/private/tmp/cdisc-final-meta-20261207/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d/20-excel-chain/sdtm-domain-dependencies.json"
+    },
+    {
+      "artifact_revision": "v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d",
+      "destination": "resources/core-rule-catalog.json",
+      "required": true,
+      "role": "active-core-catalog",
+      "sha256": "50627c9acb85b6c84ff2940c88b75c14f2fdeee9fbc03a629bf34af6d6a9c0b1",
+      "source": "/private/tmp/cdisc-final-meta-20261207/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d/00-inputs/core-rule-catalog.json"
+    },
+    {
+      "artifact_revision": "v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d",
+      "destination": "resources/rule-evidence/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d/rules-snapshot.json",
+      "required": true,
+      "role": "revision-rules-snapshot",
+      "sha256": "172010eae8522dc0d48d41a55e960c8b7e0bcbc78336a58aa86d494fad38fe12",
+      "source": "/private/tmp/cdisc-final-meta-20261207/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d/00-inputs/rules-snapshot.json"
+    },
+    {
+      "artifact_revision": "v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d",
+      "destination": "resources/rule-evidence/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d/rules-classification.json",
+      "required": true,
+      "role": "revision-classification",
+      "sha256": "16cc20ec7e765920610dea4276765c301b313ddcdc1c0767374f5c98a87b2184",
+      "source": "/private/tmp/cdisc-final-meta-20261207/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d/00-inputs/rules-classification.json"
+    },
+    {
+      "artifact_revision": "v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d",
+      "destination": "resources/rule-evidence/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d/SDTMIG_CrossDomain_Rule_Evidence.xlsx",
+      "required": true,
+      "role": "revision-workbook",
+      "sha256": "67418f748a6afcdefbabfaf5b237b093fc0c9e58ad62951ee2cd0b4f71e4b899",
+      "source": "/private/tmp/cdisc-final-meta-20261207/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d/10-workbook/SDTMIG_CrossDomain_Rule_Evidence.augmented.xlsx"
+    },
+    {
+      "artifact_revision": "v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d",
+      "destination": "resources/rule-evidence/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d/evidence-completeness.json",
+      "required": true,
+      "role": "evidence-completeness-report",
+      "sha256": "666fd122916aaa5a25cf8aba0a2bcbf6ea569e99b8d2b6973ff0a515d1ef8dff",
+      "source": "/private/tmp/cdisc-final-meta-20261207/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d/10-workbook/evidence-completeness.json"
+    },
+    {
+      "artifact_revision": "v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d",
+      "destination": "resources/rule-evidence/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d/sdtm-domain-dependencies.json",
+      "required": true,
+      "role": "revision-dependency-json",
+      "sha256": "0b766bff7bd2e36ee39f8ea1b17d5491273c4fbdf9bfc11eb34eef20a636b083",
+      "source": "/private/tmp/cdisc-final-meta-20261207/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d/20-excel-chain/sdtm-domain-dependencies.json"
+    },
+    {
+      "artifact_revision": "v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d",
+      "destination": "resources/rule-evidence/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d/full-study-manifest.json",
+      "required": true,
+      "role": "full-study-manifest",
+      "sha256": "40e19329bd0266a87b7feca015ce0dc7a21a3385c6e2d69f9a7877d92c2abf62",
+      "source": "/private/tmp/cdisc-final-meta-20261207/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d/30-full-study-chain/full-study-manifest.json"
+    },
+    {
+      "artifact_revision": "v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d",
+      "destination": "resources/rule-evidence/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d/comparison-set.json",
+      "required": true,
+      "role": "revision-comparison-set",
+      "sha256": "be31fb29b787a34176ec962be39c9d60bfb4469863e49764a977d77759a7c6a8",
+      "source": "/private/tmp/cdisc-final-meta-20261207/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d/60-comparison/comparison-set.json"
+    },
+    {
+      "artifact_revision": "v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d",
+      "destination": "resources/rule-evidence/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d/normalized-comparison.json",
+      "required": true,
+      "role": "revision-normalized-comparison",
+      "sha256": "1c3f159f736125044ccc120a2e1318da5536be06bd893497ba6aef46376f36ea",
+      "source": "/private/tmp/cdisc-final-meta-20261207/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d/60-comparison/normalized-comparison.json"
+    },
+    {
+      "artifact_revision": "v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d",
+      "destination": "resources/rule-evidence/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d/core-index.json",
+      "required": true,
+      "role": "core-index",
+      "sha256": "4e01531c5aed13c03ac5f3d64621dd4d8027b8770f086338ac9acda15dba6985",
+      "source": "/private/tmp/cdisc-final-meta-20261207/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d/60-comparison/core-index.json"
+    },
+    {
+      "artifact_revision": "v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d",
+      "destination": "resources/rule-evidence/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d/coverage.json",
+      "required": true,
+      "role": "coverage",
+      "sha256": "22f128b589e5a61c344847ca99a109a6c0b5fdbc353d79adbc68f793609bb8a4",
+      "source": "/private/tmp/cdisc-final-meta-20261207/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d/60-comparison/coverage.json"
+    },
+    {
+      "artifact_revision": "v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d",
+      "destination": "resources/rule-evidence/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d/regression-manifest.json",
+      "required": true,
+      "role": "regression-manifest",
+      "sha256": "40e19329bd0266a87b7feca015ce0dc7a21a3385c6e2d69f9a7877d92c2abf62",
+      "source": "/private/tmp/cdisc-final-meta-20261207/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d/30-full-study-chain/full-study-manifest.json"
+    },
+    {
+      "artifact_revision": "v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d",
+      "destination": "resources/rule-evidence/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d/cross-domain-comparison.xlsx",
+      "required": true,
+      "role": "human-comparison-report",
+      "sha256": "c9cdb0d725657b98923b1efedcd098ed47fedcca37175b217183050a509968c3",
+      "source": "/private/tmp/cdisc-final-meta-20261207/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d/60-comparison/cross-domain-comparison.xlsx"
+    }
+  ],
+  "current_pointer": {
+    "destination": "resources/rule-evidence/index.json",
+    "expected_active_revision": null
+  },
+  "promotion_allowed": true,
+  "promotion_gate": {
+    "blockers": [],
+    "status": "READY"
+  },
+  "promotion_id": "v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d-staging-release-contract",
+  "rules_revision": "v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d",
+  "schema_version": 1,
+  "source_staging_path": "/private/tmp/cdisc-final-meta-20261207/v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d"
+}
