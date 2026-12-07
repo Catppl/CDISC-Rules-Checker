@@ -52,7 +52,7 @@ SDTMIG_CrossDomain_Rule_Evidence.xlsx
 - 为每个 rules revision 保存源规则快照、生成结果、差异和自动状态；
 - 保留现有工作簿的 `规则证据`、`单域建议`、`说明与来源` 语义和应用兼容路径；
 - 自动生成 `sdtm-domain-dependencies.json` 前进行 revision、行数和 CORE ID 完整性校验；
-- 规则更新后重新生成 global manifest、resolver audit、CORE summary、coverage report 和 CORE ID logical index；
+- 规则更新后重新生成 rules-derived full-study manifest、resolver audit、CORE summary、coverage report 和 CORE ID logical index；
 - 在文档中记录上游 tag/commit、rules revision、cache SHA、工作簿 SHA、生成器版本和自动比较结论。
 
 ### 非范围
@@ -64,48 +64,53 @@ SDTMIG_CrossDomain_Rule_Evidence.xlsx
 - 不在本计划中改变 Single Domain UI、resolver 运行逻辑或 CORE runner；
 - 不删除旧 revision 的工作簿、manifest、coverage 或 core-index 快照。
 
-## 4. 现有架构与数据流
+## 4. 目标架构与数据流
 
-规则更新后的目标流程为：
+规则更新的正式执行流程固定为两条独立链。比较集合由 rules snapshot/classification 决定，Excel evidence 只负责关联域 traceability，不决定哪些 CORE ID 进入比较。
 
 ```text
 verisianHQ/cdisc-rules-engine tag/commit
         ↓
-vendor/core + vendor/core/resources/cache + RULES_REVISION.txt
+vendor/core + rules/cache + RULES_REVISION.txt
         ↓
-CORE list-rules / cache snapshot
-        ↓
-规则快照提取器
-        ↓
-~~候选工作簿草稿 + revision diff + 待审核清单~~
-~~        ↓ 人工审核~~
-~~版本化已审核工作簿~~
-自动工作簿 + revision diff + 自动异常清单
-        ↓
-build_domain_dependencies.py
-        ↓
-resources/sdtm-domain-dependencies.json
-        ↓
-Single Domain resolver
-        ↓
-重新生成 global corpus / manifest
-        ↓
-resolver audit + target/context/full CORE 对照
-        ↓
-coverage-report.json + core-summary.json + core-index.json
+rules snapshot + 全量 CORE inventory/classification
+        ├──────────────────────────────────────┐
+        ↓                                      ↓
+Excel evidence parser                 independent full-study builder
+        ↓                                      ↓
+candidate workbook                    rules-derived full-study universe
+        ↓                                      ↓
+dependency JSON                       full-study manifest/fixture
+        ↓                                      ↓
+mapped-context CORE                   full-study CORE
+        └──────────────────┬───────────────────┘
+                           ↓
+              compare rules-snapshot rule set
+                           ↓
+              MATCH / DIFFERENCE / BLOCKED
+                           ↓
+             completeness + provenance + reopen
+                           ↓
+                    UNEXPLAINED = 0 ?
+                      ↓              ↓
+                    no               yes
+                      ↓              ↓
+             留在 staging 并留证       PROMOTE
 ```
+
+target-only 是额外的诊断 scope：可以从 target fixture 生成并参与结果比较，但不能参与 dependency mapping 或 full-study universe 的生成。
 
 事实来源分工：
 
 | 内容 | 来源 | 是否可自动生成 |
 | --- | --- | --- |
-| CORE ID、规则描述、scope、conditions、operations、Match Datasets | 当前 CORE `list-rules` / rules cache | 是 |
+| CORE ID、规则描述、scope、conditions、operations、Match Datasets | pinned CORE `list-rules` / rules cache snapshot | 是 |
+| 全量 CORE ID 的比较资格和分类 | rules snapshot + classification gate | 是；不得由 Excel evidence 集合决定 |
 | SDTMIG version、rules revision、cache SHA | `RULES_REVISION.txt`、cache 文件和 CORE 输出 | 是 |
-| 文档 section、rule identifier、引用文本 | CORE rule metadata | 是，需核对缺失项 |
-| ~~跨 domain 关系解释~~ | ~~CORE metadata + 规则证据 + 人工判断~~ | ~~只能生成候选，不能完全自动定论~~ |
-| 跨 domain 关系和单域推荐上下文 | CORE metadata + Excel + 两套 JSON 的 CORE 对照 | 自动生成并分类，异常标记 BLOCKED/DIFFERENCE |
-| ~~单域推荐上下文~~ | ~~审核后的 `单域建议`~~ | ~~候选可自动生成，最终需审核~~ |
-| fake fixture 是否足以观察目标行为 | fixture recipe 与真实 CORE 结果 | 需验证 |
+| Excel evidence row、related domain、target-scoped mapping | Excel evidence parser 的精细推导 | 是 |
+| full-study domain universe | 独立 rules-derived builder 的保守 superset 推导 | 是；不得复用 Excel pair mapping |
+| target-domain comparison result | mapped-context/full-study CORE native result + canonical join key | 是 |
+| fake fixture 是否足以观察目标行为 | 独立 fixture recipe 与真实 CORE 结果 | 需验证 |
 
 ## 5. 建议的文件和目录设计
 
@@ -203,7 +208,7 @@ build/rules-evidence/<rules_revision>/
 
 如果只有应用代码变化而 CORE/rules/cache 未变，不进入本流程。
 
-### 阶段 B：生成规则快照和候选工作簿
+### 阶段 B：生成 rules snapshot、classification 和候选工作簿
 
 示意命令：
 
@@ -214,62 +219,76 @@ python scripts/generate_sdtm_cross_domain_evidence_workbook.py \
   --cache-path vendor/core/resources/cache \
   --rules-revision "$(cat vendor/RULES_REVISION.txt)" \
   --previous-workbook resources/SDTMIG_CrossDomain_Rule_Evidence.xlsx \
-  --output build/rules-evidence/<rules_revision>/SDTMIG_CrossDomain_Rule_Evidence.draft.xlsx
+  --snapshot-output build/rules-evidence/<rules_revision>/00-inputs/rules-snapshot.json \
+  --classification-output build/rules-evidence/<rules_revision>/00-inputs/rules-classification.json \
+  --output build/rules-evidence/<rules_revision>/10-workbook/SDTMIG_CrossDomain_Rule_Evidence.candidate.xlsx
 ```
 
-生成器首先调用 `list-rules` 获取 3.2、3.3、3.4 的规则元数据，再对 `datasets`、`operations.domain`、跨域变量引用、`RELREC`、`SUPP--`、study inventory 等结构生成候选关系。不能安全判断的关系进入 `BLOCKED`/`UNCOVERED`，并由后续 CORE 对照报告暴露，不能默认为相关域或默认为通过。
+生成器首先调用 `list-rules` 获取 3.2、3.3、3.4 的规则元数据，建立全量 CORE inventory 和 classification。比较器后续必须遍历 classification 中的 `CROSS_DOMAIN_EVIDENCE` 与 `DYNAMIC` rule set；Excel 中是否有 evidence row 不能决定某个 CORE ID 是否进入比较。不能安全分类的规则进入 `BLOCKED`/`UNRESOLVED`，不能静默丢失。
 
-### ~~阶段 C：人工审核和批准~~（已由第 17、18 节自动对照流程取代）
+### 阶段 C：在 staging 生成 Excel chain
 
-~~审核重点：~~
-
-~~- 新增、修改和删除的 CORE ID；~~
-~~- 每个候选 related domain 是否真的属于跨 domain 关系；~~
-~~- relationship type 是否正确；~~
-~~- 每个 SDTMIG version 的适用范围是否正确；~~
-~~- `SUPP--`、`RELREC`、dynamic `RDOMAIN` 和 split domain 是否需要特殊说明；~~
-~~- `AP--` 等没有可用 fixture 的 evidence 是否应保持 BLOCKED；~~
-~~- 现有 generic fixture 是否还能承载新规则，还是需要 rule-specific recipe。~~
-
-~~审核通过后，才把草稿提升为：~~
+所有 generator 必须接受显式输入和输出路径。不得默认读取 active workbook，也不得默认直接写入 `resources/`。至少提供以下接口：
 
 ```text
-~~resources/rule-evidence/<rules_revision>/SDTMIG_CrossDomain_Rule_Evidence.xlsx~~
-~~resources/SDTMIG_CrossDomain_Rule_Evidence.xlsx~~
+python scripts/build_domain_dependencies.py \
+  --workbook build/rules-evidence/<revision>/10-workbook/SDTMIG_CrossDomain_Rule_Evidence.candidate.xlsx \
+  --output build/rules-evidence/<revision>/20-excel-chain/sdtm-domain-dependencies.json \
+  --rules-revision <revision> \
+  --source-workbook-sha256 <sha256>
 
-当前改为：自动校验和结果对照通过后，生成同一 revision 的版本化工作簿和 active 工作簿。
+python scripts/build_core_rule_catalog.py \
+  --rules-snapshot build/rules-evidence/<revision>/00-inputs/rules-snapshot.json \
+  --output build/rules-evidence/<revision>/20-excel-chain/core-rule-catalog.json \
+  --rules-revision <revision>
 ```
 
-### 阶段 D：重新生成应用映射和规则目录
+实现要求：
 
-按顺序执行：
+- `--workbook`、`--output` 是 staging 流程的显式参数；不提供时只允许在帮助信息中提示，不得隐式覆盖 active resource；
+- 输出 JSON 必须写入 `rules_revision`、`source_pipeline`、source path（repo-relative）和输入 SHA；
+- promotion 前任何脚本都不得写入 `resources/SDTMIG_CrossDomain_Rule_Evidence.xlsx`、`resources/sdtm-domain-dependencies.json` 或 `resources/core-rule-catalog.json`；
+- 当前 `build_domain_dependencies.py` 的硬编码输入/输出路径属于待改造项，实施时必须补齐 CLI 参数并添加路径隔离测试。
 
-```text
-~~审核通过的工作簿~~
-自动生成且校验通过的工作簿
-    ↓
-scripts/build_domain_dependencies.py
-    ↓
-resources/sdtm-domain-dependencies.json
-    ↓
-scripts/build_core_rule_catalog.py
-    ↓
-resources/core-rule-catalog.json
+### 阶段 D：独立生成 rules-derived full-study chain
+
+full-study builder 只接受 pinned rules/cache snapshot、classification 和 fixture recipe，不读取 Excel dependency JSON、resolver audit 或 core-index 来推导 domain：
+
+```bash
+python scripts/generate_rules_derived_full_study.py \
+  --rules-snapshot build/rules-evidence/<revision>/00-inputs/rules-snapshot.json \
+  --classification build/rules-evidence/<revision>/00-inputs/rules-classification.json \
+  --fixture-recipes tests/fixtures/sdtm_cross_domain/recipes \
+  --output-dir build/rules-evidence/<revision>/30-full-study-chain
 ```
 
-两个 JSON 都必须携带同一个 rules revision 和 source SHA，不能只更新其中一个。
+Excel chain 采用精细的 target → related domain 推导；full-study chain 采用保守 superset 推导，宁可载入可能相关的 domain，也不得复用同一个 `extract_related_domains()` 或 pair mapping helper。两个 builder 的输出必须带不同的 `source_pipeline`，并通过测试证明删除 Excel evidence row 不会减少 rules-derived full-study universe。
 
-### 阶段 E：重新验证 rule coverage 和 resolver
+### 阶段 E：执行三种 scope 并比较
 
-1. 用工作簿重新生成 pilot/global fake corpus；
-2. 先执行 manifest、XPT read-back 和 expected metadata 校验；
-3. 执行 resolver audit，确认新增/修改关系的 selected context；
-4. 使用固定 Verisian CORE SQL Engine 对 target-only、mapped-context、full-study 执行对照；
-5. 重新生成 coverage report、core-summary 和 core-index；
-6. 对照旧 revision 的 index，分类 `ADDED`、`REMOVED`、`CHANGED`、`UNCHANGED`；
-7. 对每个新增或变化规则自动分类：已覆盖、`BLOCKED`、`UNCOVERED` 或 `DIFFERENCE`；不能静默消失。
+1. 从 full-study manifest 生成 target-only、full-study 输入；从 Excel chain 生成 mapped-context 输入；
+2. 使用固定 Verisian CORE SQL Engine 执行三种 scope；
+3. 比较器从 rules snapshot/classification 取得 canonical comparison rule set，只比较 `CROSS_DOMAIN_EVIDENCE` 和 `DYNAMIC` rule set；
+4. 每条比较的 canonical join key 为：
 
-该阶段验证的是 dependency discovery、dataset selection 和目标域结果可追溯性，不重新承担 CORE 内部业务逻辑的全面正确性证明。
+   ```text
+   rules_revision + SDTMIG version + target domain + CORE ID
+   ```
+
+   `scenario_id` 只作辅助定位；Excel evidence sheet/row 只作可选 traceability，缺失 evidence reference 不能让 CORE ID 退出比较；
+5. 保留 target-only、mapped-context、full-study 的 native status/reason、Issue identity、输入文件清单和 source pipeline；
+6. 输出 `MATCH`、`DIFFERENCE`、`BLOCKED`、`UNCOVERED` 或 `UNRESOLVED`，不把缺少 Excel evidence 当作无事发生。
+
+### 阶段 F：门禁、promotion 和 current pointer
+
+1. 在 `build/rules-evidence/<revision>/80-gates/` 检查 rules snapshot completeness、两个 source pipeline、canonical comparison set、所有 artifact SHA 和 XLSX/JSON/SQLite reopen；
+2. 失败项留在 staging，状态为 `BLOCKED`、`UNRESOLVED`、`UNCOVERED` 或 `DIFFERENCE`，不覆盖 active；
+3. 全部门禁通过后，将 revision snapshot、candidate workbook、dependency JSON、catalog、comparison summary 和 post-run core-index 写入 `resources/rule-evidence/<revision>/`；
+4. 更新 `resources/rule-evidence/index.json` 的 `active_revision` 和 repo-relative `core_index_path`、`regression_manifest_path`、各文件 SHA；
+5. 更新 active compatibility paths（workbook、dependency JSON、catalog）时使用临时文件 + SHA 校验 + 原子替换；
+6. `query_sdtm_cross_domain_core_index.py` 默认读取 `resources/rule-evidence/index.json` 指向的 current core-index，并通过 `--index` 支持历史 revision 查询；不得默认固定读取上一版 `tests/fixtures/sdtm_cross_domain/global/core-index.json`；
+7. 新 revision 的 regression baseline 使用 `tests/fixtures/sdtm_cross_domain/regression/<rules_revision>/` 的版本化 manifest/fixture 引用；现有 `tests/fixtures/sdtm_cross_domain/global/` 作为历史 v1.0.0 corpus 保留，不静默覆盖；`resources/rule-evidence/index.json` 同时记录 current regression manifest；
+8. promotion 完成后再更新 `docs/reversion.md`、`docs/decision.md` 和本计划的施工结果，记录 active pointer、core-index 和 regression baseline。
 
 ## 8. 用户和应用行为
 
@@ -400,32 +419,38 @@ resources/sdtm-domain-dependencies.json
 
 ## 15. 实施顺序
 
-1. 定义 snapshot、workbook、两套 JSON 和自动状态 schema；
-2. 用固定当前 revision 生成 raw `list-rules` snapshot，和现有 catalog 对照；
-3. 实现 draft workbook 生成和 reopen 校验；
-4. 实现 previous workbook merge 与 revision diff；
-5. 为 `build_domain_dependencies.py` 增加 revision/source SHA/自动状态门禁；
-6. 扩展 manifest、coverage 和 core-index 的 traceability；
-7. 用当前 revision 做一次无行为变化的回放；
-8. 用一个人为制造的新增/修改/删除规则 metadata fixture 做 diff 测试；
-9. 在真实上游 rules 更新后执行完整流程；
-10. 更新 `AGENTS.md`、`docs/reversion.md`、`docs/decision.md` 和本计划的实际结果。
+1. 固定 `vendor/core`、rules/cache、`RULES_REVISION.txt`、上游 commit 和输入 SHA，生成 rules snapshot 与全量 CORE classification；
+2. 定义 snapshot、classification、workbook、Excel dependency JSON、rules-derived full-study manifest、comparison result、core-index 和 promotion pointer schema；
+3. 实现 evidence parser 和候选 workbook staging 输出，并验证生成 XLSX 可 reopen；
+4. 实现 Excel chain：显式 `--workbook`/`--output` 的 dependency builder，禁止默认覆盖 active resource；
+5. 实现独立 full-study builder：只读 rules snapshot/classification/fixture recipe，生成保守 rules-derived superset，不复用 Excel chain 的 domain 推导函数；
+6. 实现 rules snapshot 驱动的 comparison rule set，使用 `rules_revision + SDTMIG version + target domain + CORE ID` 作为 canonical join key；
+7. 实现 target-only、mapped-context、rules-derived full-study 三种 scope 的 CORE runner、结果标准化和差异分类；
+8. 实现 rules snapshot completeness gate，验证每个 CORE ID 都分类为 `CROSS_DOMAIN_EVIDENCE`、`DYNAMIC`、`NON_CROSS_DOMAIN`、`BLOCKED` 或 `UNRESOLVED`；
+9. 实现 post-run core-index、coverage、provenance 和人工查看 Excel，确保展示文件不反向驱动输入；
+10. 实现 staging → gate → promotion：版本化 snapshot、current pointer、current core-index 和 regression baseline 均可追溯；
+11. 用当前 revision 进行无行为变化回放，并用人为制造的新增/删除/修改/Excel 漏项 metadata fixture 验证 completeness、独立 full-study 和 comparison 漏项检测；
+12. 在真实上游 rules 更新后执行完整流程，最后更新 `AGENTS.md`、`docs/reversion.md`、`docs/decision.md`、`docs/update.md` 和本计划的实际结果。
 
 ## 16. 验收标准
 
-- [ ] 生成器位于 `scripts/`，可从固定 CORE CLI/cache 生成 raw snapshot 和工作簿 draft。
-- [ ] 当前 active 工作簿路径保持兼容，且每个 rules revision 有独立快照。
+- [ ] rules snapshot 能枚举当前 revision 的全部 CORE ID；classification 集合与 snapshot 集合完全一致，不存在 silent omission。
+- [ ] comparison rule set 由 rules snapshot/classification 生成，而不是由 Excel evidence 行集合生成；Excel 漏掉 CORE ID 时，该 CORE ID 仍进入 comparison 并被标记为 `UNCOVERED`/`BLOCKED`。
+- [ ] Excel chain 和 rules-derived full-study chain 使用不同的 domain 推导模块；删除 Excel evidence row 不会减少 full-study universe，且 full-study builder 生成保守 superset。
+- [ ] 所有 generator/builder/catalog 支持显式输入、输出和 source SHA 参数；staging 执行不会写入 active resource。
+- [ ] 生成器位于 `scripts/`，可从固定 CORE CLI/cache 生成 raw snapshot、classification 和 candidate workbook。
+- [ ] 当前 active 工作簿路径保持兼容，每个 rules revision 有独立快照、dependency JSON、full-study manifest 和 validation summary。
 - [ ] 工作簿包含规则快照、跨域证据、单域建议、版本差异、自动异常和校验汇总。
-- [ ] 生成器不会把 `BLOCKED`/`UNCOVERED`/`DIFFERENCE` 条目静默当作正常 context 发布。
-- [ ] 每次发布都能追溯上游 commit、rules revision、cache SHA、workbook SHA 和 generator version。
-- [ ] 新增、删除、修改、未变化 CORE ID 均能被报告，旧历史记录不被删除。
-- [ ] 自动校验通过后，dependency JSON 和 rule catalog 与同一 revision 对齐。
-- [ ] 规则更新后 global manifest、resolver audit、CORE summary、coverage report 和 core-index 均可重建。
-- [ ] 所有非空 evidence CORE ID 都能出现在当前 core-index，无法生成 fixture 的条目标为 BLOCKED/REVIEW_REQUIRED。
+- [ ] `BLOCKED`、`UNRESOLVED`、`UNCOVERED`、`DIFFERENCE` 不会被静默写成正常 context 或 PASS。
+- [ ] 每次发布都能追溯上游 commit、rules revision、cache SHA、workbook SHA、两条 source pipeline、manifest SHA 和 generator version。
+- [ ] canonical comparison key 为 `rules_revision + SDTMIG version + target domain + CORE ID`；`scenario_id` 只作辅助键，Excel evidence reference 只作可选 traceability。
+- [ ] target-only、mapped-context、rules-derived full-study 的 CORE 结果均保留 native status/reason、Issue identity、输入文件清单和文件 SHA。
+- [ ] `core-index.json` 仅在 CORE run 后记录实际 fixture/结果；不得作为 full-study domain universe 或 resolver mapping 的输入。
+- [ ] promotion 后 `resources/rule-evidence/index.json` 明确指向 current core-index、regression manifest 和 active revision；查询工具默认读取 current pointer，并支持历史 index 显式查询。
+- [ ] 新 revision regression baseline 使用版本化目录；现有历史 corpus 不被静默覆盖。
+- [ ] 生成的 XLSX/JSON/SQLite 被 reopen 并验证 sheet、行数、状态、关键字段和 SHA；不以文件存在作为唯一证据。
 - [ ] 现有 Full Study、Single Domain、Fake Engine、结果导出和完整回归测试不受影响。
-- [ ] 生成的 XLSX 被重新打开并验证 sheet、行数、状态和 SHA；不以文件存在作为唯一证据。
-- ~~[ ] 真实规则更新至少完成一次人工审核和一次固定 CORE 的 mapped-context/full-study 重新验证。~~
-- [ ] 真实规则更新至少完成一次 Excel-mapped-context 与 core-index full-study 的固定 CORE 重新验证，并自动解释所有差异。
+- [ ] 真实规则更新完成后，`UNEXPLAINED = 0`，或每个例外均有明确 disposition、原生证据和可追溯原因。
 
 ## Plan confidence
 
@@ -444,15 +469,20 @@ resources/sdtm-domain-dependencies.json
 ```text
 当前 rules/cache
         ↓
-自动生成规则快照和工作簿
+rules snapshot + 全量 CORE classification
+        ├───────────────┬────────────────┐
+        ↓               ↓                ↓
+Excel evidence   rules-derived     target-only
+parser           full-study        diagnostic scope
+        ↓               ↓                ↓
+dependency JSON  full-study        CORE runs
+        ↓         manifest/fixture       │
+mapped-context CORE     CORE full-study │
+        └───────────────┴────────────────┘
         ↓
-自动生成/更新 core-index.json
+比较 rules-snapshot rule set 对应的 target-only / Excel-mapped-context / full-study
         ↓
-按不同数据集提取规则并运行 CORE
-        ↓
-比较 target-only / Excel-mapped-context / full-study
-        ↓
-自动分类 MATCH / DIFFERENCE / BLOCKED / UNCOVERED
+core-index/coverage/comparison → completeness/provenance/reopen → promotion
 ```
 
 程序不要求用户逐条确认跨 domain 关系。无法安全推断的关系也不得被默认当作通过，而是自动标为 `BLOCKED` 或 `UNCOVERED`，由报告直接暴露。
@@ -463,14 +493,18 @@ resources/sdtm-domain-dependencies.json
 
 1. **target-only**：严格只载入目标 domain，用于观察缺少上下文时 CORE 的原生行为；
 2. **Excel-mapped-context**：根据 `SDTMIG_CrossDomain_Rule_Evidence.xlsx` 生成的 target-scoped 关联文件清单，用于验证 Excel 关系是否足够；
-3. **full-study**：根据当前 revision 的 `core-index.json`/global manifest 指向的 fixture scenario，载入该 scenario 的完整 Study 文件。
+3. **full-study**：根据当前 revision 的 rules-derived full-study manifest 指向的 fixture scenario，载入该 scenario 的完整 Study 文件；`core-index.json` 只在运行后记录实际使用的 fixture。
 
-严格 target-only 与 full-study 出现 `SKIPPED`、缺少上下文或规则适用性差异并不自动代表失败。主要通过以下断言判断 dependency completeness：
+严格 target-only 与 full-study 出现 `SKIPPED`、缺少上下文或规则适用性差异并不自动代表失败。比较集合由 rules snapshot/classification 决定，而不是由 Excel evidence 行集合决定：
 
 ```text
+rules snapshot 中的 CROSS_DOMAIN_EVIDENCE / DYNAMIC rule set
+        ↓
+对每个 rules_revision + SDTMIG version + target domain + CORE ID 比较
+        ↓
 Excel-mapped-context 的目标域结果
         ==
-full-study 的目标域结果
+rules-derived full-study 的目标域结果
 ```
 
 比较内容包括：
@@ -487,8 +521,8 @@ full-study 的目标域结果
 
 - Excel 是 target-scoped 规则证据和关联域提取依据。生成 target-only/mapped-context 的 expected context 时，使用对应 SDTMIG version、target pattern、CORE ID 和 related domain。
 - ~~`core-index.json` 是 full-study 规则/fixture 的逻辑入口。它必须随 rules revision 重新生成，按 CORE ID 保留 version、target、scenario、evidence 和 `fixture_path`；full-study runner 根据 scenario/fixture 引用装载完整数据集。~~（旧表述；full-study runner 改由 rules-derived full-study manifest 驱动，core-index 仅在 CORE run 后追溯实际 fixture。）
-- `core-index.json` 不保存 XPT 内容，只保存可追溯的 scenario 和相对 fixture 路径；实际数据仍来自 `tests/fixtures/sdtm_cross_domain/global/`。
-- index 顶层必须追加 `source_workbook`、`source_workbook_sha256`、`rules_revision`、`rules_cache_sha256`、`source_manifest_sha256`，使其能证明自己与当前 Excel 和 rules/cache 属于同一 revision。
+- `core-index.json` 不保存 XPT 内容，只保存 post-run 可追溯的 scenario、相对 fixture 路径、full-study manifest SHA 和实际输入文件 SHA；实际数据来自当前 revision 的 full-study manifest 指向的 fixture。
+- index 顶层必须追加 `source_pipeline=rules-derived-full-study`、`rules_revision`、`rules_cache_sha256`、`source_full_study_manifest_sha256` 和实际输入清单 SHA；`source_workbook`/`source_workbook_sha256` 只能作为可选 traceability，不得成为 index 或 comparison 的必需输入。
 
 ### 17.4 自动生成和自动状态
 
@@ -499,24 +533,21 @@ full-study 的目标域结果
 - `AUTO_REMOVED`：旧 revision 有而当前 revision 没有；保留历史，但不进入当前 active mapping；
 - `AUTO_CHANGED`：规则 hash、scope、conditions、datasets 或 relationship mapping 变化；自动进入重新验证矩阵；
 - `BLOCKED`：没有可安全生成的 fixture/context 或外部前置条件缺失；
-- `UNCOVERED`：规则/证据未进入当前 manifest 或 core-index；
+- `UNCOVERED`：rules snapshot classification 中应比较的 CORE ID 没有形成可比较的 mapped/full 结果；即使 Excel evidence 缺失，也必须保留该 CORE ID 并标记此状态；
 - `ACCEPTED_DIFFERENCE`：已记录并接受的原生 CORE 差异，仅作为 disposition，不删除规则或证据。
 
 ### 17.5 规则更新后的实际顺序
 
 1. 更新 `vendor/core`、rules/cache 和 `vendor/RULES_REVISION.txt`；
-2. 自动提取新 revision 的 CORE rule snapshot；
-3. 自动生成新的 `SDTMIG_CrossDomain_Rule_Evidence.xlsx` draft/active resource，并生成规则差异；
-4. 从该 Excel 生成 `resources/sdtm-domain-dependencies.json`；
-5. 直接根据 Excel 生成 target-only 和 Excel-mapped-context 的输入 manifest；
-~~6. 重新生成 global manifest 和 fixture metadata；~~
-~~7. 从新的 manifest/evidence/core-summary/coverage 重新生成 `core-index.json`；~~
-~~8. 用 core-index 选择 full-study fixture，运行 target-only、mapped-context、full-study；~~
-6. 从 pinned rules/cache 独立生成 rules-derived full-study universe 和 full-study manifest；
-7. 由该 full-study manifest 生成完整 fixture metadata，并运行 full-study CORE；
-8. 运行 target-only、Excel-mapped-context 和 rules-derived full-study；CORE ID index 只在运行后作为 traceability/index 产物生成或补充；
-9. 自动比较目标域行为，输出 `MATCH`、`DIFFERENCE`、`BLOCKED`、`UNCOVERED`；
-10. 只有 completeness、traceability 和比较报告通过后，才将新的 workbook、dependency JSON、catalog、manifest、coverage 和 core-index 作为同一 revision 交付。
+2. 在 staging 自动提取新 revision 的 CORE rule snapshot 和全量 classification；
+3. 在 staging 生成新的 `SDTMIG_CrossDomain_Rule_Evidence.candidate.xlsx` 和规则差异；
+4. 使用显式 `--workbook`/`--output` 从 candidate workbook 生成 staging dependency JSON；
+5. 从 rules snapshot/classification 独立生成 rules-derived full-study universe、manifest 和 fixture；
+6. 从 target fixture 生成 target-only，从 Excel chain 生成 mapped-context 输入；
+7. 运行 target-only、Excel-mapped-context 和 rules-derived full-study CORE；
+8. 按 rules snapshot/classification 的 comparison rule set 自动比较并输出 `MATCH`、`DIFFERENCE`、`BLOCKED`、`UNCOVERED`；
+9. 生成 coverage、post-run core-index、标准化 comparison result 和人工查看 Excel；
+10. 只有 completeness、traceability、provenance、reopen 和 comparison gates 通过后，才 promotion 新 revision 的资源和 current pointers。
 
 ### 17.6 自动验收补充
 
@@ -554,50 +585,37 @@ CORE mapped-context run
 
 它不能被 `core-index.json` 替代，也不能从 CORE 实际运行结果反推 expected context。
 
-### 18.2 ~~full-study 链（旧流程，保留历史）~~
+### 18.2 full-study chain
 
-> 本节原有的“Excel → global manifest → full-study → core-index”链已失效，仅保留用于说明历史设计；正式流程见第 21 节。当前实现仍按该旧链生成固定 corpus，不能据此宣称 full-study 已独立于 Excel。
-
-这一链负责“确定完整 Study fixture 和 full-study 运行证据”：
+这一链负责从 pinned rules/cache 独立确定完整 Study fixture 和 full-study 运行证据：
 
 ```text
-SDTMIG_CrossDomain_Rule_Evidence.xlsx
-        ↓ scripts/generate_sdtm_cross_domain_global.py
-global manifest + global fixture directories
-        ↓ scripts/run_sdtm_cross_domain_global.py
-full-study CORE results
-        ↓ scripts/build_sdtm_cross_domain_core_index.py
-tests/fixtures/sdtm_cross_domain/global/core-index.json
+rules snapshot + classification + fixture recipe
+        ↓ independent full-study builder
+rules-derived-full-study-universe.json
         ↓
-按 scenario/fixture_path 装载 full-study 文件
+full-study-manifest.json + fixture files
+        ↓
+CORE full-study run
+        ↓
+core-index.json（post-run traceability）
 ```
 
-`core-index.json` 是 CORE ID 到 version/target/scenario/evidence/fixture 的逻辑索引，内容包括：
-
-- CORE ID；
-- SDTMIG version；
-- target domain；
-- scenario；
-- evidence row；
-- related domain（用于追溯，不作为 resolver 的运行时映射源）；
-- `fixture_path`；
-- full-study/native comparison status。
-
-它不负责计算 Single Domain 的关联域，也不保存 XPT 内容。full-study 使用的是 scenario fixture 目录中的完整文件集合，而不是从 `sdtm-domain-dependencies.json` 再选一次 domain。
+full-study builder 必须使用保守 superset 推导，不能读取 Excel dependency mapping、resolver 输出或 core-index 来决定 domain。`core-index.json` 仅记录 CORE ID、version、target、scenario、实际 fixture、输入 SHA、native status/reason 和 comparison status；它不负责计算 Single Domain 关联域，也不保存 XPT 内容。
 
 ### 18.3 两条链的共同锚点和独立性
 
-两条链可以共享以下核对键，但不能共享 domain mapping 实现：
+两条链可以共享以下 canonical join key，但不能共享 domain mapping 实现：
 
 ```text
 rules_revision
 rules_cache_sha256
-source_workbook_sha256
 SDTMIG version
 target domain
 CORE ID
-scenario/evidence reference
 ```
+
+`scenario_id` 只作辅助键；`source_workbook_sha256` 和 Excel sheet/row/evidence reference 只作可选 traceability 字段，不能成为 CORE ID 进入比较的前提。
 
 建议在两个 JSON 中分别写明：
 
@@ -611,7 +629,7 @@ scenario/evidence reference
 
 ```json
 {
-  "source_pipeline": "global-fixture-core-index"
+  "source_pipeline": "rules-derived-full-study"
 }
 ```
 
@@ -622,15 +640,23 @@ scenario/evidence reference
 验证编排器需要分别读取两条链的输出：
 
 ```text
+Rules snapshot/classification:
+  CROSS_DOMAIN_EVIDENCE / DYNAMIC rule set
+      ↓ canonical join key
+  comparison rule set
+
 Excel chain:
   sdtm-domain-dependencies.json
       ↓
   mapped-context input scope
 
 Full-study chain:
-  core-index.json → scenario.fixture_path
+  full-study-manifest.json → scenario.fixture_path
       ↓
   full-study input scope
+
+Post-run:
+  full-study CORE result → core-index.json
 
 两者只在比较器汇合：
   mapped-context target result
@@ -647,7 +673,7 @@ Full-study chain:
 - target-domain Issue identity；
 - 解释后的 MATCH、EXPECTED_CONTEXT_DIFFERENCE、DIFFERENCE、BLOCKED 或 UNCOVERED。
 
-只有当两条独立链都完成、且 Excel-mapped-context 与 rules-derived full-study 的目标域结果可解释时，才能判定 dependency update 完成；`core-index.json` 只能回指 full-study 运行所用的 fixture，不能反过来定义 full-study 的 domain 集合。
+只有当 rules snapshot comparison rule set 已完整建立、两条独立链都完成、且 Excel-mapped-context 与 rules-derived full-study 的目标域结果可解释时，才能判定 dependency update 完成；`core-index.json` 只能回指 full-study 运行所用的 fixture，不能反过来定义 full-study 的 domain 集合。
 
 ## 19. 当前实施状态（截至 2026-12-07）
 
@@ -660,20 +686,24 @@ Full-study chain:
 | 计划内容 | 当前状态 | 当前证据/说明 |
 | --- | --- | --- |
 | 现有 `resources/SDTMIG_CrossDomain_Rule_Evidence.xlsx` | 已存在 | 当前工作簿已纳入仓库，作为现有跨 domain 证据来源。 |
-| `scripts/build_domain_dependencies.py` | 已存在 | 可以从当前 Excel 导出 `resources/sdtm-domain-dependencies.json`；尚未具备本计划要求的全部自动状态和双 JSON provenance 门禁。 |
+| `scripts/build_domain_dependencies.py` | 已存在 | 当前仍硬编码读取/写入 active resource；施工必须增加显式 `--workbook`/`--output`/revision/source SHA 参数和 staging 隔离门禁。 |
 | `resources/sdtm-domain-dependencies.json` | 已存在 | 当前 Single Domain resolver 使用的映射文件；尚未形成每次 rules 更新自动重建、校验和回归的完整流程。 |
 | `scripts/generate_sdtm_cross_domain_evidence_workbook.py` | **未实现** | 计划中的规则快照、工作簿生成、自动 diff 和异常输出脚本尚不存在。 |
 | `resources/rule-evidence/` 版本化快照目录 | **未实现** | 当前没有 `index.json`、revision 子目录、raw snapshot、rules diff 和 validation summary。 |
 | 从 CORE `list-rules` 自动生成规则快照 | **未实现** | 当前 `build_core_rule_catalog.py` 只生成 CORE 内容目录，不生成跨 domain 证据工作簿。 |
+| rules snapshot 全量 CORE classification/comparison set | **未实现** | 当前没有独立的 `CROSS_DOMAIN_EVIDENCE`/`DYNAMIC` 比较集合；不能发现 Excel 漏掉但 rules/cache 已存在的 CORE ID。 |
 | 工作簿新增规则快照/版本差异/自动异常 sheet | **未实现** | 当前工作簿没有本计划新增的自动化 sheet 和状态字段。 |
 | 自动状态 `AUTO_MATCHED` / `AUTO_ADDED` / `AUTO_CHANGED` / `AUTO_REMOVED` | **未实现** | 当前没有规则 revision 生命周期 diff 实现。 |
 | global corpus 生成和三 scope CORE 对照 | 部分实现 | 当前 revision 已有 global manifest、resolver audit、target-only/mapped-context/full-study 运行证据；尚未在 rules 更新后由工作簿生成器自动串联。 |
-| `core-index.json` 当前 revision 索引 | 部分实现 | 当前索引已存在并可查询 CORE ID；目前只有 manifest/core-summary/coverage provenance，尚未包含本计划要求的 `source_workbook_sha256` 和 `source_pipeline`。 |
-| full-study 从 `core-index.json` 装载 fixture | 部分实现 | index 已记录 scenario/fixture 引用，但尚未有独立的规则更新编排器消费两套 JSON 并自动完成对照。 |
+| `core-index.json` 当前 revision 索引 | 部分实现 | 当前索引已存在并可查询 CORE ID；后续需改为 post-run 索引，增加 `source_pipeline=rules-derived-full-study`、full-study manifest SHA 和 current pointer。 |
+| rules-derived full-study manifest 装载 fixture | **未实现** | 当前固定 corpus 仍由 workbook-derived global generator 生成；尚无独立 rules/cache superset builder 和 post-run core-index 编排。 |
+| Excel chain / full-study chain 独立 domain 推导逻辑 | **未实现** | 当前尚无独立 full-study builder；计划要求不得复用 Excel pair mapping，full-study 使用保守 superset。 |
+| staging-safe generator CLI | **未实现** | `build_domain_dependencies.py` 等工具尚未统一支持显式输入/输出路径，仍有 active resource 硬编码边界。 |
 | Excel-mapped-context 与 full-study 结果比较器 | **未实现** | 当前有固定 corpus 的比较产物，但没有本计划要求的双 JSON 来源标识、统一比较键和自动 `MATCH/DIFFERENCE/BLOCKED/UNCOVERED` 分类器。 |
 | 跨 scope 标准化差异结果 | **未实现** | 当前 `core-summary.json` 和 `coverage-report.json` 是结构化摘要；单次 CORE run 虽会生成 `normalized-results.sqlite`，但尚无统一的跨 target-only/mapped-context/full-study comparison result JSON/SQLite。 |
 | 人工查看用 Excel 差异报告 | **未实现** | 当前没有从跨 scope 标准化比较结果生成可筛选、可排序、便于人工查看的独立 XLSX 报告。 |
 | rules revision 更新后的完整重建流程 | **未实现** | 尚未实现“更新 CORE → 生成工作簿 → 生成 dependency JSON → 生成 core-index → 重跑 CORE → 输出差异”的一键或可重复编排。 |
+| current pointer 与 regression baseline 生命周期 | **未实现** | 尚无 `resources/rule-evidence/index.json` 驱动的 current core-index/query 默认入口和版本化 regression baseline promotion。 |
 | 规则更新后的自动化测试和 artifact reopen 校验 | **未实现** | 当前已有固定 revision 的回归测试，但没有针对本计划生成器、差异分类、双 JSON provenance 和 XLSX 重开校验的测试。 |
 
 因此，当前仓库状态是：**固定 v1.0.0 revision 的证据、global corpus 和 CORE ID index 已存在；本计划新增的规则更新自动生成、双 JSON 对照编排、标准化 comparison result、人工查看 Excel 和 revision diff 仍未实现。**
@@ -690,7 +720,7 @@ build/rules-evidence/<rules_revision>/
 该 Excel 是展示和审阅产物，不是规则、expected result 或 resolver mapping 的事实来源。事实来源仍然是：
 
 - Excel-mapped-context 链的 `sdtm-domain-dependencies.json`；
-- full-study 链的 `core-index.json`；
+- full-study 链的 `full-study-manifest.json` 和 post-run `core-index.json`；
 - 每次 CORE run 的原生 JSON/XLSX 和标准化结果；
 - 最终的标准化 comparison result。
 
@@ -771,7 +801,7 @@ cross-domain-comparison.xlsx
 1. **Excel dependency chain**：回答“根据工作簿，Single Domain 应该带哪些 context domain”。输入是版本化工作簿，输出是候选 dependency JSON 和 mapped-context 文件清单。
 2. **Rules-derived full-study chain**：回答“在固定 rules/cache 的完整规则世界中，本 scenario 应有哪些可识别的 domain/context”。输入只能来自 pinned rules/cache、规则快照和明确的 fixture recipe；不得读取 Excel dependency mapping、resolver 输出或 `core-index.json` 来补齐 domain 集合。
 
-两条链只能在比较器通过共同的 `rules_revision`、SDTMIG version、target、CORE ID、scenario/evidence reference 汇合。full-study 的 domain 集合不能由 Excel 间接决定。
+两条链只能在比较器通过 canonical `rules_revision`、SDTMIG version、target、CORE ID 汇合；`scenario_id` 和 Excel scenario/evidence reference 只作辅助 traceability。full-study 的 domain 集合不能由 Excel 间接决定。
 
 ### 21.3 rules-derived full-study universe
 
@@ -1068,3 +1098,71 @@ CDISC-Rules-Checker/
 - `60-comparison/` 只能消费两条链和 target-only 的结果，不能反向修改任何输入；
 - `70-reports/cross-domain-comparison.xlsx` 只用于人工查看，不得作为 expected result、dependency JSON 或 `core-index` 的输入；
 - `90-promotion/` 的清单只有在 `UNEXPLAINED = 0` 或已有明确 disposition 后才允许执行，promotion 前 active 资源保持不变。
+
+### 21.12 施工前五项边界补充
+
+#### 21.12.1 正式契约只保留新流程
+
+§4、§7、§15、§16 已改为 rules-derived full-study、rules snapshot comparison set、staging CLI 和 promotion pointer 的唯一正式执行契约。旧的“Excel → global manifest → full-study”过程不再出现在这些正式章节；历史原因只保留在本节的修订记录和 `docs/update.md`，施工时不得按旧流程实现。
+
+#### 21.12.2 comparison rule set 的唯一来源
+
+比较器必须先读取 `rules-snapshot.json` 和 `rules-classification.json`，选出 `CROSS_DOMAIN_EVIDENCE` 与 `DYNAMIC` rule set，再为每个 CORE ID 建立比较任务。Excel evidence row 只用于提供 target-scoped related domain 和可选 traceability；Excel 漏掉某个 CORE ID 时，该 CORE ID 仍必须进入比较并最终显示 `UNCOVERED`、`BLOCKED` 或实际差异。
+
+canonical join key 固定为：
+
+```text
+rules_revision + SDTMIG version + target domain + CORE ID
+```
+
+`scenario_id` 是辅助键；Excel sheet/row、evidence reference 和 workbook SHA 是可选追溯字段，不能作为比较任务存在与否的条件。
+
+#### 21.12.3 两条链使用独立推导逻辑
+
+- Excel chain 使用精细的 `target → related domain` 证据映射，服务 dependency JSON 和 mapped-context；
+- full-study chain 从 rules/cache 构造保守的 rules-derived superset，服务 full-study manifest；
+- 两条链不得共享 `extract_related_domains()`、pair mapping 或由 Excel 派生的 domain 集合；允许共享底层的文件读写、SHA 和 schema 工具，但不得共享决定 domain 选择的业务函数；
+- 测试必须人为删除 Excel evidence row，确认 full-study universe 不减少，并能由 comparison rule set 暴露 `UNCOVERED`。
+
+#### 21.12.4 staging CLI 是强制接口
+
+所有生成器和 builder 都必须显式接收输入和输出：
+
+```text
+--rules-snapshot <path>
+--classification <path>
+--workbook <path>
+--output <path>
+--output-dir <path>
+--rules-revision <value>
+```
+
+不同工具按职责选择适用参数，但不得把 `resources/` active 路径写死为默认输出。`build_domain_dependencies.py` 当前硬编码读取 active workbook 并直接写 active JSON，必须在施工中改为 staging-safe CLI，并通过“候选输入不会改变 active 文件”的回归测试。
+
+#### 21.12.5 promotion 后的 current pointer 与 regression baseline
+
+发布后的唯一 current 入口为：
+
+```text
+resources/rule-evidence/index.json
+```
+
+其中至少记录：
+
+```json
+{
+  "active_revision": "<rules_revision>",
+  "core_index_path": "rule-evidence/<revision>/core-index.json",
+  "regression_manifest_path": "rule-evidence/<revision>/full-study-manifest.json",
+  "workbook_path": "rule-evidence/<revision>/SDTMIG_CrossDomain_Rule_Evidence.xlsx"
+}
+```
+
+- `query_sdtm_cross_domain_core_index.py` 默认解析该 pointer，并以 `--index` 查询历史 revision；不得默认固定上一版 `tests/fixtures/sdtm_cross_domain/global/core-index.json`；
+- 新 revision 的 regression baseline 放在 `tests/fixtures/sdtm_cross_domain/regression/<rules_revision>/`，或由 revision snapshot 的 manifest 指向不可变 fixture 根目录；
+- 现有 `tests/fixtures/sdtm_cross_domain/global/` 保留为历史 v1.0.0 corpus，不被新 revision 静默覆盖；
+- promotion 必须同时更新 active pointer、core-index、regression manifest 和各自 SHA，任一 pointer/文件不一致即失败。
+
+### 21.13 本轮施工前修订记录
+
+[2026-12-07 gpt-6.2-sol undefined] 已根据施工前审阅完成五项计划收紧：清理 §4、§7、§15、§16 中的旧正式流程；把 comparison rule set 固定为 rules snapshot/classification；要求 Excel chain 与 full-study chain 使用独立 domain 推导逻辑和保守 superset；要求所有 builder 支持显式 staging CLI；固定 `resources/rule-evidence/index.json`、current core-index 和版本化 regression baseline 的 promotion 生命周期。`git diff --check` 已通过；本轮未修改代码、CORE、rules/cache 或 active resource，未运行软件测试和人工验证。

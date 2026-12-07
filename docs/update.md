@@ -227,3 +227,18 @@
 - 已明确 `20-excel-chain` 与 `30-full-study-chain` 的物理分区，以及 `core-index` 位于 full-study 执行后的追溯位置；本次未创建这些计划目录，也未修改代码。
 - 新增测试及运行结果：执行 `git diff --check` 通过；未运行软件测试。
 - 人工验证：未进行；该变更为施工计划和文档架构设计。
+
+#### [2026-12-07 gpt-6.2-sol undefined] 施工前五项边界补充
+
+- 已将正式契约中的旧流程清除并重写：§4、§7、§15、§16 现在只描述 rules snapshot → 独立双链 → comparison → gate → promotion。
+- 已明确 comparison rule set 来自 rules snapshot/classification；Excel evidence row 不再决定 CORE ID 是否进入比较，canonical join key 为 `rules_revision + SDTMIG version + target domain + CORE ID`。
+- 已明确 Excel chain 与 rules-derived full-study chain 不得共享 domain 推导业务函数，full-study 使用保守 superset，并增加删除 Excel evidence row 的漏项检测要求。
+- 已明确 `build_domain_dependencies.py` 和其他 builder 必须支持显式 staging CLI 输入/输出，不能硬编码 active resource 路径。
+- 已明确 promotion 后使用 `resources/rule-evidence/index.json` 作为 current pointer，查询工具默认跟随 current core-index；新 regression baseline 版本化保存，历史 `global/` corpus 不静默覆盖。
+- 新增测试及运行结果：本次仅完成计划和记录修订，`git diff --check` 待本轮结束执行；未修改代码，未运行软件测试。
+- 人工验证：未进行；待施工实现后验证 CLI 隔离、rules snapshot 漏项、pointer 更新和 regression baseline 生命周期。
+
+#### [2026-12-07 gpt-6.2-sol undefined] 本轮文档校验结果
+
+- `git diff --check` 已通过。
+- 本轮未修改代码、CORE、rules/cache 或 active resource；未运行软件测试，人工验证仍未进行。

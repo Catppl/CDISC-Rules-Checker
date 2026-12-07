@@ -155,6 +155,8 @@ CDISC-Rules-Checker/
 
 [2026-12-07 gpt-6.2-sol undefined] 对规则证据工作簿计划的早期“候选关系必须人工审核后才能更新”记录，以本条及计划第 17、21 节为准：正常流程不逐条人工审核；人工只处理程序明确暴露的 BLOCKED、UNRESOLVED、UNCOVERED 或无法解释的 DIFFERENCE。每次本计划变更仍须同步更新 `docs/decision.md`、`docs/update.md` 和对应计划的施工记录。
 
+[2026-12-07 gpt-6.2-sol undefined] 施工前新增五项强制边界已写入规则证据计划第 21.12 节：正式执行契约只采用新双链流程；comparison rule set 必须来自 rules snapshot/classification，不得来自 Excel evidence；Excel chain 与 rules-derived full-study chain 不得共享 domain 推导业务函数；generator 必须支持显式 staging 输入/输出 CLI；promotion 后由 `resources/rule-evidence/index.json` 指向 current core-index、regression manifest 和 active revision，历史 global corpus 不得静默覆盖。
+
 ## Git 网络权限
 
 [2026-12-06 gpt-6.2-sol undefined]

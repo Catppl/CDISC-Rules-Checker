@@ -80,3 +80,5 @@
 [2026-12-07 gpt-6.2-sol undefined] 规则更新产物采用 staging → completeness/provenance/comparison/reopen checks → promotion 流程。验证完成前不得覆盖 active workbook、dependency JSON 或其他 active resource。本次只更新文档，未修改代码、CORE、rules/cache 或现有 corpus。
 
 [2026-12-07 gpt-6.2-sol undefined] 已在规则证据工作簿计划第 21.11 节固定程序、数据、staging、CORE 结果、比较报告和 promotion 清单的目录架构。`20-excel-chain` 与 `30-full-study-chain` 分开保存；`60-comparison` 只消费两条链和 target-only 结果；人工查看 Excel 放在 `70-reports`，不作为事实来源；active 资源只有在门禁通过后才从 staging promotion。
+
+[2026-12-07 gpt-6.2-sol undefined] 施工前补充并锁定五项边界：正式执行契约改为唯一的新双链流程；comparison rule set 由 rules snapshot/classification 决定，Excel evidence 只做 traceability；Excel chain 与 full-study chain 必须使用独立的 domain 推导逻辑，full-study 采用保守 superset；所有 builder 支持显式 staging CLI 输入/输出；promotion 后由 `resources/rule-evidence/index.json` 指向 current core-index、regression manifest 和 active revision，历史 global corpus 不静默覆盖。canonical join key 固定为 `rules_revision + SDTMIG version + target domain + CORE ID`，scenario/evidence 仅作辅助追溯。
