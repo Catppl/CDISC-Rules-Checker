@@ -256,6 +256,13 @@
 - 解决日期：
 - 后续进展：施工时以 `promotion-manifest.json` 和 `index.json` current pointer 的原子切换契约为唯一发布实现依据。
 
+#### [2026-12-07 gpt-6.2-sol undefined] ISSUE-2026-12-07-003 补充：崩溃恢复与 manifest 自哈希边界
+
+- 已补充 crash recovery：promotion journal 记录状态、旧/新 SHA、备份和替换进度；下一次 promotion 或应用读取 active compatibility files 前，若发现未完成的 active replacement 且 pointer 仍为旧 revision，必须先幂等恢复旧文件并校验旧 SHA；备份缺失或状态矛盾时进入 `RECOVERY_BLOCKED`。
+- 已补充 manifest 哈希约束：`promotion-manifest.json` 不在自身 artifacts 清单中记录自身 SHA，也不把 `promotion-result.json` 的 SHA 写回 manifest；由 result 外部记录 manifest SHA，最终 index 记录 manifest/result SHA，形成 `manifest → result → index` 单向链。
+- 新增测试要求：强制终止发生在 workbook 替换后、dependency JSON 替换前时，下一次启动必须恢复旧 active revision；另测备份缺失、journal 损坏、manifest 自哈希循环和 no-mixed-revision。
+- 本轮仍仅更新文档，未实施 promotion code、未修改 active resource、未运行 rules regeneration 或人工验证。
+
 #### [2026-12-07 gpt-6.2-sol undefined] 本轮 promotion 文档校验结果
 
 - `git diff --check` 已通过。

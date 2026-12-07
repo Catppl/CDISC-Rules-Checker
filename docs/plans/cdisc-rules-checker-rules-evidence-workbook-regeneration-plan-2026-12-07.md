@@ -290,7 +290,7 @@ Excel chain 采用精细的 target → related domain 推导；full-study chain 
 3. 在 staging 生成 `promotion-manifest.json`。它不是事后日志，而是本次 promotion 的权威执行清单和 release contract；所有 required artifact 必须属于同一个 `rules_revision`，并记录 source、destination、expected SHA-256、artifact role 和 required/optional；
 4. 根据 `promotion-manifest.json` 预检所有 required source artifact：文件存在、source SHA 正确、revision 一致、destination 不越出项目允许路径；预检失败则 `promotion=FAILED`，不接触 current pointer；
 5. 将 revision-specific artifact 写入 `resources/rule-evidence/<revision>/`，包括 workbook、dependency JSON、catalog、rules snapshot、validation summary、comparison summary、post-run core-index、regression manifest、promotion manifest 和 `promotion-result.json`（初始状态 `READY_TO_COMMIT`）；写入后逐项校验 destination SHA；
-6. 更新 active compatibility files（workbook、dependency JSON、catalog）时使用 `temporary file → validate → atomic replace`。如任一替换失败，必须按 promotion journal 恢复旧 active compatibility files，再将 promotion 标记为 `FAILED`；
+6. 在更新 active compatibility files 前先检查并处理未完成的 `promotion-journal.json`；确认没有未恢复事务后，使用 `temporary file → validate → atomic replace`，并在 journal 中逐项记录备份、旧 SHA、新 SHA 和替换状态。如任一替换失败，必须按 promotion journal 恢复旧 active compatibility files，再将 promotion 标记为 `FAILED`；
 7. 再次验证整套正式 artifact：所有 current candidate 的 `rules_revision`、SHA、source pipeline、core-index、regression manifest 和 promotion manifest 互相一致；在此之前 `resources/rule-evidence/index.json` 仍保持旧 revision；
 8. `resources/rule-evidence/index.json` 的 pointer switch 是本次 promotion 的最终 commit point。只有第 1–7 步全部成功后，才用临时 index + SHA 校验 + 原子替换更新 `active_revision` 及所有 current artifact paths；
 9. pointer 切换前任一步失败时：`promotion=FAILED`、current pointer 保持旧 revision、旧 active revision 继续可用，不允许留下被默认查询/运行流程视为 current 的混合 revision；
@@ -386,6 +386,7 @@ resources/sdtm-domain-dependencies.json
 - 不可分类关系进入 `BLOCKED`/`UNCOVERED`，不静默写入可用 context；
 - malformed workbook、revision mismatch、重复 CORE ID 和缺失 sheet 都失败。
 - `promotion-manifest.json` schema、required/optional artifact 校验、revision 一致性和 expected SHA 校验稳定；manifest 缺项不得被 executor 猜测补齐。
+- promotion manifest 不包含自身 SHA，也不把 result SHA 写回 manifest；验证 `manifest → result → index` 的单向哈希关系。
 
 ### 集成测试
 
@@ -945,7 +946,7 @@ resources/rule-evidence/<revision>/
 
 每个 artifact entry 至少记录：
 
-- `role`：如 `active-workbook`、`active-dependency-json`、`active-core-catalog`、`revision-workbook`、`revision-rules-snapshot`、`revision-core-index`、`revision-regression-manifest`、`comparison-summary`、`promotion-manifest`；
+- `role`：如 `active-workbook`、`active-dependency-json`、`active-core-catalog`、`revision-workbook`、`revision-rules-snapshot`、`revision-core-index`、`revision-regression-manifest`、`comparison-summary`；`promotion-manifest.json` 和 `promotion-result.json` 是 control files，不作为自身或相互循环哈希的普通 artifact entry；
 - `source`：staging 内 repo-relative path；
 - `destination`：正式 revision 目录或 active compatibility path；
 - `sha256`：写入前必须匹配、写入后必须重新计算匹配；
@@ -953,7 +954,17 @@ resources/rule-evidence/<revision>/
 - `artifact_revision`：必须与 manifest 顶层 `rules_revision` 一致；
 - 可选的 `size_bytes`、`source_pipeline`、`content_type` 和 provenance 字段。
 
-manifest 本身的 SHA 也必须纳入 promotion 记录；`promotion-result.json`/promotion decision 必须引用 manifest SHA，而不是重新手工列一份文件清单。
+`promotion-manifest.json` **不得在自己的 `artifacts` 清单中登记自己的 SHA**，也不得把需要记录 manifest SHA 的 `promotion-result.json` 以 expected SHA 写回 manifest，避免自哈希或相互哈希循环。promotion executor 在 manifest 内容最终确定后计算 manifest SHA，由 `promotion-result.json` 记录 `promotion_manifest_sha256`，再由最终 `index.json` 记录 `promotion_manifest_sha256` 和 `promotion_result_sha256`。因此哈希方向固定为：
+
+```text
+promotion-manifest.json
+        ↓ calculate SHA
+promotion-result.json
+        ↓ calculate SHA
+index.json
+```
+
+manifest 本身的 SHA 仍必须纳入 promotion 记录，但只由 result/index 从外部引用，不能写回 manifest 自身。
 
 #### 21.6.2 promotion 顺序和 commit point
 
@@ -1021,6 +1032,42 @@ old active revision = usable
 - **No mixed revision**：发布后逐项检查 current pointer、`rules_revision`、artifact SHA、core-index、regression manifest 和 active compatibility files，禁止 new workbook + old dependency/core-index 的混合状态；
 - **Rollback after prepared active copy**：在 active compatibility path 替换中途人为失败，验证 journal/备份恢复旧文件，且 pointer 不切换；
 - **Manifest authority**：篡改或漏删 manifest artifact 时 promotion 必须失败，不能由 executor 自动补文件或根据目录猜测 release set。
+
+#### 21.6.5 promotion journal 的 crash recovery
+
+异常捕获回滚不能覆盖进程被 kill、机器断电或解释器崩溃的情况。`promotion-journal.json` 必须是可恢复状态记录，至少保存：
+
+- `promotion_id`、`rules_revision`、manifest SHA；
+- `state`：`PREPARING`、`WRITING_REVISION`、`PREPARING_ACTIVE`、`ACTIVE_REPLACEMENT`、`READY_TO_COMMIT`、`COMMITTED`、`FAILED`、`RECOVERED`；
+- `expected_current_revision` 和 pointer 状态；
+- 每个 active compatibility path 的旧文件路径/备份路径/旧 SHA、新 SHA、替换状态；
+- journal 自身的更新时间和最后一个已完成步骤。
+
+在下一次 promotion 开始前，以及应用/默认查询流程准备读取 active compatibility files 前，必须先检查是否存在未完成 journal：
+
+```text
+检查 promotion-journal.json
+        ↓
+state ∈ {PREPARING_ACTIVE, ACTIVE_REPLACEMENT, READY_TO_COMMIT}
+且 index.json 仍指向 old revision
+        ↓
+按旧文件备份恢复全部 active compatibility files
+        ↓
+校验旧文件 SHA 与 old revision/index 一致
+        ↓
+写入 RECOVERED，清理 incomplete marker
+        ↓
+才允许下一次 promotion 或正常读取
+```
+
+恢复要求：
+
+- 恢复必须是幂等的；重复启动/重复恢复不会破坏已恢复的旧文件；
+- 旧备份缺失、旧 SHA 不匹配或 journal 与 pointer 状态矛盾时，不得猜测修复，必须停止并报告 `RECOVERY_BLOCKED`，保持 active 读取受保护；
+- 只有 `index.json` 已经成功切换到 new revision 且 journal 为 `COMMITTED` 时，才把 promotion 视为已提交；pointer 仍为 old revision 时，任何 `ACTIVE_REPLACEMENT` 都视为未提交事务；
+- crash recovery 不得把新 revision 的半套 compatibility files 当作 current，也不得删除历史 revision-specific artifacts。
+
+相应测试必须模拟进程在 workbook 替换后、dependency JSON 替换前被强制终止，下一次启动验证自动恢复旧 active 文件、旧 pointer、旧 SHA 和旧 revision 可用；还要覆盖 journal 损坏/备份缺失时的 `RECOVERY_BLOCKED`。
 
 ### 21.7 旧计划文本的适用性说明
 
@@ -1285,3 +1332,7 @@ resources/rule-evidence/index.json
 ### 21.14 原子 promotion 修订记录
 
 [2026-12-07 gpt-6.2-sol undefined] 已将 promotion 明确为一个完整 rules revision artifact set：`promotion-manifest.json` 作为权威 release contract，列出 required/optional artifact、source/destination、expected SHA-256 和 role；所有 source/destination、revision、SHA、active compatibility path 和 rollback 校验完成后，才原子切换 `resources/rule-evidence/index.json`。pointer switch 是最终 commit point；切换前失败保持旧 current revision 并恢复旧 active path，禁止 mixed revision。已补充 successful promotion、pointer 前失败、错误 SHA、revision mismatch、写入失败、回滚和 no-mixed-revision 测试要求。本次仅更新计划和记录，未实施代码、未修改 active resource、未运行 rules regeneration 或人工验证。
+
+### 21.15 promotion 边界补充记录
+
+[2026-12-07 gpt-6.2-sol undefined] 根据最新审阅补充两项边界：`promotion-journal.json` 必须支持进程崩溃/断电后的下一次启动恢复，未提交且 pointer 仍为旧 revision 时先恢复全部旧 active compatibility files；`promotion-manifest.json` 不得在自身 artifacts 中记录自身 SHA，也不得与 result 互相哈希，正式哈希链固定为 `manifest → result → index`。本次仅更新文档，未实施 promotion code、未修改 active resource、未运行 rules regeneration 或人工验证。

@@ -159,6 +159,8 @@ CDISC-Rules-Checker/
 
 [2026-12-07 gpt-6.2-sol undefined] rules revision 必须作为一个完整 artifact set promotion。`promotion-manifest.json` 是权威 release contract，列出 required/optional artifact、source/destination、expected SHA-256 和 role；所有 revision artifact 与 active compatibility path 校验完成后，才允许原子切换 `resources/rule-evidence/index.json`。pointer switch 是最终 commit point；切换前失败必须保持旧 revision 并恢复旧 active path，禁止混合 revision。
 
+[2026-12-07 gpt-6.2-sol undefined] promotion 还必须支持 crash recovery：下一次 promotion 或应用读取 active compatibility files 前，检查 `promotion-journal.json`；未完成的 active replacement 必须根据备份幂等恢复旧文件并校验旧 SHA，状态矛盾或备份缺失时停止为 `RECOVERY_BLOCKED`。`promotion-manifest.json` 不得把自身 SHA 写入自己的 artifact 清单，也不得形成与 result 的循环哈希；正式链固定为 `manifest → result → index`。
+
 ## Git 网络权限
 
 [2026-12-06 gpt-6.2-sol undefined]
