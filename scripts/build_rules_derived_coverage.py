@@ -54,6 +54,14 @@ def build(
         if not core_id:
             continue
         actual = comparison_by_key.get((version, target, core_id))
+        comparison_status = actual.get("comparison_status") if actual else "UNCOVERED"
+        validation_state = {
+            "MATCH": "VALIDATED",
+            "EXPECTED_CONTEXT_DIFFERENCE": "VALIDATED_WITH_NATIVE_DIFFERENCE",
+            "DIFFERENCE": "DIFFERENCE",
+            "BLOCKED": "BLOCKED",
+            "UNCOVERED": "UNCOVERED",
+        }.get(comparison_status, "NOT_RUN")
         rows.append(
             {
                 "rules_revision": revision,
@@ -65,10 +73,9 @@ def build(
                 "related_domains": entry.get("related_domains_from_rules", []),
                 "fixture_type": entry.get("fixture_type"),
                 "fixture_path": entry.get("fixture_path"),
-                "fixture_requirement": entry.get("status"),
-                "comparison_status": (
-                    actual.get("comparison_status") if actual else "UNCOVERED"
-                ),
+                "fixture_declaration_status": entry.get("status"),
+                "post_run_validation_state": validation_state,
+                "comparison_status": comparison_status,
                 "comparison_reason": (
                     actual.get("comparison_reason")
                     if actual
@@ -100,6 +107,9 @@ def build(
                 {row["scenario_id"] for row in rows if row["scenario_id"]}
             ),
             "status_counts": dict(sorted(status_counts.items())),
+            "post_run_validation_counts": dict(
+                sorted(Counter(row["post_run_validation_state"] for row in rows).items())
+            ),
             "uncovered": sum(
                 row["comparison_status"] in {"UNCOVERED", "BLOCKED", "DIFFERENCE"}
                 for row in rows

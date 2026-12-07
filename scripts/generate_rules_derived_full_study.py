@@ -58,6 +58,31 @@ def _load_recipes(path: Path) -> tuple[list[dict[str, Any]], str]:
     return recipes, _hash_recipe_files(files)
 
 
+def _load_expected_inventory(
+    path: Path | None,
+) -> tuple[dict[str, set[str]], str | None]:
+    if path is None:
+        return {}, None
+    resolved = path.resolve()
+    payload = json.loads(resolved.read_text(encoding="utf-8"))
+    if payload.get("inventory_role") != "expected-domain-universe":
+        raise ValueError(
+            "Expected domain inventory must be an independently generated "
+            "expected-domain-universe artifact."
+        )
+    raw = payload.get("domain_inventory") or {}
+    if not isinstance(raw, dict):
+        raise TypeError("Expected domain inventory must be keyed by SDTMIG version.")
+    inventory = {
+        str(version): {
+            _text(domain).upper() for domain in domains if _text(domain)
+        }
+        for version, domains in raw.items()
+        if isinstance(domains, list)
+    }
+    return inventory, sha256_file(resolved)
+
+
 def _hash_recipe_files(files: list[Path]) -> str:
     # Hash both relative names and file content so two recipe directories with
     # the same bytes in different files cannot be silently confused.
@@ -189,6 +214,7 @@ def build_full_study_artifacts(
     fixture_recipes: Path,
     output_dir: Path,
     rule_specific_manifest_path: Path | None = None,
+    expected_domain_inventory_path: Path | None = None,
 ) -> dict[str, Any]:
     """Build deterministic universe and manifest without reading Excel data."""
 
@@ -204,6 +230,14 @@ def build_full_study_artifacts(
     if not revision:
         raise ValueError("Rules snapshot is missing rules_revision.")
     recipes, recipes_sha256 = _load_recipes(fixture_recipes.resolve())
+    expected_inventory_path = (
+        expected_domain_inventory_path.resolve()
+        if expected_domain_inventory_path
+        else None
+    )
+    expected_inventory, expected_inventory_sha256 = _load_expected_inventory(
+        expected_inventory_path
+    )
     rule_specific_path = (
         rule_specific_manifest_path.resolve()
         if rule_specific_manifest_path
@@ -211,7 +245,7 @@ def build_full_study_artifacts(
     )
     rule_specific_scenarios = _load_rule_specific_scenarios(rule_specific_path, revision)
 
-    inventory = _recipe_inventory(recipes)
+    available_fixture_inventory = _recipe_inventory(recipes)
     entries: list[dict[str, Any]] = []
     for classification_entry in classification.get("entries", []):
         if not classification_entry.get("comparison_eligible"):
@@ -224,7 +258,7 @@ def build_full_study_artifacts(
             if _text(domain)
         }
         for target in _target_patterns_from_inventory(
-            classification_entry, version, inventory
+            classification_entry, version, expected_inventory
         ):
             recipe = _select_recipe(recipes, version, target)
             recipe_domains = set()
@@ -249,8 +283,11 @@ def build_full_study_artifacts(
                 status = "UNEXECUTED"
                 reason = "Recipe declares the domain superset but no generated fixture path yet."
             else:
-                status = "PENDING_REOPEN"
-                reason = "Fixture path is declared; generation and read-back are later stages."
+                status = "DECLARED"
+                reason = (
+                    "Fixture path is declared; read-back and CORE validation are "
+                    "reported separately as post-run validation state."
+                )
             entries.append(
                 {
                     "rules_revision": revision,
@@ -360,9 +397,10 @@ def build_full_study_artifacts(
                 "recipe_id": _text(scenario.get("scenario_id")) or None,
                 "fixture_type": "rule-specific",
                 "fixture_path": fixture_path,
-                "status": "PENDING_REOPEN" if fixture_path else "UNEXECUTED",
+                "status": "DECLARED" if fixture_path else "UNEXECUTED",
                 "reason": (
-                    "Rule-specific fixture path is declared; generation and read-back are later stages."
+                    "Rule-specific fixture path is declared; read-back and CORE "
+                    "validation are reported separately as post-run validation state."
                     if fixture_path
                     else "Rule-specific scenario has no fixture path."
                 ),
@@ -386,14 +424,27 @@ def build_full_study_artifacts(
         "rules_cache_sha256": (snapshot.get("source") or {}).get("cache_sha256", ""),
         "fixture_recipes": _relative(fixture_recipes.resolve()),
         "fixture_recipes_sha256": recipes_sha256,
+        "expected_domain_inventory_path": (
+            _relative(expected_inventory_path) if expected_inventory_path else None
+        ),
+        "expected_domain_inventory_sha256": expected_inventory_sha256,
+        "expected_domain_inventory_role": (
+            "rules-cache-derived" if expected_inventory_path else None
+        ),
+        "available_fixture_inventory": {
+            version: sorted(domains)
+            for version, domains in sorted(available_fixture_inventory.items())
+        },
+        "available_fixture_inventory_role": "fixture-recipes-only",
         "rule_specific_manifest": (
             _relative(rule_specific_path) if rule_specific_path else None
         ),
         "rule_specific_manifest_sha256": (
             sha256_file(rule_specific_path) if rule_specific_path else None
         ),
-        "domain_inventory": {
-            version: sorted(domains) for version, domains in sorted(inventory.items())
+        "expected_domain_inventory": {
+            version: sorted(domains)
+            for version, domains in sorted(expected_inventory.items())
         },
     }
     universe = {
@@ -444,6 +495,11 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--fixture-recipes", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--rule-specific-manifest", type=Path)
+    parser.add_argument(
+        "--expected-domain-inventory",
+        type=Path,
+        help="Rules-cache-derived expected domain universe; never inferred from fixture recipes.",
+    )
     return parser
 
 
@@ -455,6 +511,7 @@ def main(argv: list[str] | None = None) -> int:
         fixture_recipes=arguments.fixture_recipes,
         output_dir=arguments.output_dir,
         rule_specific_manifest_path=arguments.rule_specific_manifest,
+        expected_domain_inventory_path=arguments.expected_domain_inventory,
     )
     print(json.dumps(result, ensure_ascii=False, sort_keys=True))
     return 0

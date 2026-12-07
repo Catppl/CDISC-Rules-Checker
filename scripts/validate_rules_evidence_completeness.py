@@ -55,10 +55,12 @@ def validate_completeness(
     classification = json.loads(classification_path.read_text(encoding="utf-8"))
     comparison_set = json.loads(comparison_set_path.read_text(encoding="utf-8"))
     revision = _text(snapshot.get("rules_revision"))
-    if (
+    classification_revision = _text(classification.get("rules_revision"))
+    comparison_revision = _text(comparison_set.get("rules_revision"))
+    if not (
         revision
-        != _text(classification.get("rules_revision"))
-        != _text(comparison_set.get("rules_revision"))
+        and classification_revision == revision
+        and comparison_revision == revision
     ):
         raise ValueError(
             "Snapshot, classification and comparison-set revisions do not match."
@@ -112,8 +114,13 @@ def validate_completeness(
             len(records) for records in (snapshot.get("rules") or {}).values()
         ),
         "classification_id_count": len(classification.get("entries", [])),
-        "comparison_expected_key_count": len(actual_keys),
         "comparison_actual_key_count": len(actual_keys),
+        "eligible_rule_id_count": len(eligible_rule_ids),
+        "comparison_rule_id_count": len(actual_rule_ids),
+        "comparison_key_completeness_scope": (
+            "eligible CORE ID coverage only; concrete target expansion is "
+            "proven separately by the rules-derived inventory provenance"
+        ),
         "invalid_classifications": invalid,
         "missing_comparison_rule_ids": missing_rule_ids,
         "extra_comparison_rule_ids": extra_rule_ids,

@@ -147,3 +147,9 @@
 [2026-12-07 gpt-6.2-sol undefined] 发布后的自动验收要求 active workbook/JSON 全部 reopen，且对已 `PROMOTED` pointer 执行 recovery 必须返回 `COMMITTED`、不得回滚。v1.0.0 已通过该验收；人工 Windows/UI 验收仍独立保留。
 
 [2026-12-07 gpt-6.2-sol undefined] macOS 源码/现有 PyInstaller smoke 只能证明入口协议可启动；probe 明确为 fake engine、`validation_available=false`，不能替代 Windows 11 x64 的真实 CORE、SAS7BDAT、取消和 GUI 验收。
+
+[2026-12-07 gpt-6.2-sol undefined] post-implementation hardening 确认：rules snapshot/classification 决定理论 comparison universe；expected domain inventory 必须从 pinned CORE cache metadata 与 classification 的 concrete targets 独立生成，历史 fixture recipe 只能回答当前有哪些物理 fixture 可执行。expected domain 没有对应 fixture 时必须保留 comparison key 并标记 BLOCKED/UNRESOLVED，不能因 fixture 缺失从 universe 中删除。completeness gate 当前明确证明的是 eligible CORE ID coverage，不伪造 concrete target expected count。
+
+[2026-12-07 gpt-6.2-sol undefined] 真实 CORE 的 `EXECUTION ERROR` 属于 execution failure，不能因 target issue identity 为空而归类为 `EXPECTED_CONTEXT_DIFFERENCE`；比较器统一 fail closed 为 BLOCKED。该修正改变的是 evidence classification，不改变 CORE、rules/cache 或 resolver 业务逻辑。
+
+[2026-12-07 gpt-6.2-sol undefined] 旧 promoted validation evidence 已因 comparator bug 失效；当前 staging 重新标准化得到 990 个 BLOCKED，promotion 保持阻塞，不手工覆盖 active resources，也不在 gates 未通过时重新 promotion。待缺失 fixture 和 execution blocker 有真实 evidence 后，才按 atomic promotion contract 发布新的整套 revision artifact。

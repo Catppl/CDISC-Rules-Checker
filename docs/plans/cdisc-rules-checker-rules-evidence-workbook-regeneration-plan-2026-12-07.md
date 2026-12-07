@@ -1600,3 +1600,28 @@ resources/rule-evidence/index.json
 仍未完成的不是自动化施工门禁，而是 Windows/package 和用户界面人工验收；在取得该人工证据前，不将其表述为用户端最终验收完成。
 
 [2026-12-07 gpt-6.2-sol undefined] Windows 门槛核对补充：本机源码与现有 macOS bundle smoke/probe 均通过，但 probe 为 fake engine 且 `validation_available=false`；由于没有 PowerShell/Windows 11 x64 runtime，本次不宣称 Windows package 或真实用户端验收完成。
+
+## 23. Post-implementation validation/completeness hardening（2026-12-07）
+
+本节是冻结版架构上的 targeted hardening 施工记录，不替换前文已冻结的双链、rules-snapshot comparison source-of-truth 或 atomic promotion contract。
+
+### 已实施
+
+1. `compare_sdtm_cross_domain_scopes.py` 对 CORE status 做统一规范化；空 status、`ERROR`、`FAILED`、`EXECUTION ERROR` 及明确 runtime/abort/timeout/unavailable 失败状态均 fail closed 为 `BLOCKED`。`SKIPPED`、`SUCCESS`、`ISSUE REPORTED` 保持既有语义。
+2. `validate_rules_evidence_completeness.py` 改为显式校验 snapshot/classification/comparison-set 三个 revision 全部相等；移除复制 actual 的伪 expected key count，并明确 gate 的证明范围是 eligible CORE ID coverage。
+3. 新增 `build_rules_derived_domain_inventory.py`。expected domain universe 来自 pinned CORE cache metadata 与 classification concrete targets；fixture recipes 只作为 available physical fixture inventory。comparison builder 显式接收独立的 expected inventory 与 full-study fixture manifest，full-study/comparison 保留缺失 fixture 的 canonical key 并标记 BLOCKED。
+4. 将 `PENDING_REOPEN` 与最终验证状态分离：fixture declaration 使用 `DECLARED/BLOCKED`，coverage/core-index 通过 `post_run_validation_state` 表达真实 CORE/reopen 状态；promotion manifest 纳入 expected-domain-inventory artifact。
+
+### 验证结果
+
+- focused hardening tests：`41/41 PASS`。
+- 完整 `tests/unit`：`133/133 PASS`（隔离 Python 3.12 + PySide6-Essentials，`QT_QPA_PLATFORM=offscreen`）。
+- `ruff`、`compileall`、`git diff --check`：PASS。
+- 当前 revision staging：comparison set `4,976` keys；full-study manifest `DECLARED=4,665`、`BLOCKED=311`；normalized comparison `MATCH=3,380`、`EXPECTED_CONTEXT_DIFFERENCE=606`、`BLOCKED=990`、`DIFFERENCE=0`，`unexplained=990`；post-run core-index `96` unique CORE IDs / `4,976` entries；promotion manifest `16` artifacts，gate=`BLOCKED`。
+
+### 偏差、证据和后续门槛
+
+- 旧 promoted evidence 中的部分 `EXECUTION ERROR` 曾被错误归类为 `EXPECTED_CONTEXT_DIFFERENCE`，本次明确记为 `previous promoted validation evidence was invalidated by comparator bug`。旧 raw actual evidence 仅在 scope 未变化的 key 上用于重标准化；不把它当作新 inventory key 的 actual。
+- 311 个 rules-derived expected target 没有可执行 physical fixture，不能伪造 CORE 结果，故保留 BLOCKED。补齐 fixture 后必须对受影响 scope 重新跑真实 CORE；在此之前禁止 promotion。
+- 未手工覆盖 `resources/`，未修改 vendor/core、rules/cache、生产 resolver；current pointer/active revision 保持原状。promotion 仍严格遵循已冻结的 manifest、SHA、journal 和 pointer commit point 契约。
+- Windows/package、真实 Windows CORE/SAS7BDAT、取消、GUI 和 active re-promotion 仍未完成人工验收。

@@ -687,3 +687,18 @@
 - 测试及结果：query focused tests 4/4 PASS；默认查询 `CORE-000952` 成功读取 current pointer；完整 `tests/unit` 125/125 PASS，ruff、compileall、git diff check PASS。
 - 人工验证：未完成。
 - 解决日期：2026-12-07
+
+### [2026-12-07 gpt-6.2-sol undefined] ISSUE-2026-12-07-041 — post-implementation validation/completeness hardening
+
+- 状态：代码修正和 staging 复核已完成；当前 promoted revision 未重新发布。
+- 根因 1（CORE execution error）：`compare_sdtm_cross_domain_scopes.py` 只把少数字符串视为不可用状态，真实 Verisian CORE 输出中的 `EXECUTION ERROR` 因 target issue identity 为空，被错误归类为 `EXPECTED_CONTEXT_DIFFERENCE`。现已统一规范化 status（大小写、空白、下划线/连字符），对空值、`ERROR`、`FAILED`、`EXECUTION ERROR` 及明确的 runtime/abort/timeout/unavailable 等失败状态 fail closed 为 `BLOCKED`；`SKIPPED`、`SUCCESS`、`ISSUE REPORTED` 保留既有语义。
+- 根因 2（revision gate）：completeness 使用 chained `!=`，无法保证 snapshot、classification、comparison-set 三者全部相等。现已改为三个 revision 的显式 equality gate，任一不一致即失败。
+- 根因 3（假的 expected key count）：completeness 报告的 expected/actual 曾同时复制 actual，不能证明 concrete target key 完整性。已删除伪造的 `comparison_expected_key_count`，报告改为明确的 eligible CORE ID coverage 范围，并单独记录 actual comparison key count、eligible/comparison rule ID count、duplicate/missing/extra key；具体 target 展开由独立 rules-derived inventory provenance 负责。
+- 根因 4（inventory provenance）：full-study target expansion 旧实现可能从历史 fixture recipe 的可用域反推理论 universe，存在 fixture 缺失导致 comparison key 静默消失的风险。新增 `scripts/build_rules_derived_domain_inventory.py`，从 pinned CORE cache metadata 加上 classification 中的 concrete target 生成 `expected-domain-universe`；fixture recipe 只记录 `available-fixture-inventory`。comparison builder 现在显式分开 `--domain-inventory`（理论 universe）和 `--fixture-manifest`（可执行 fixture 声明）。expected target 存在而物理 fixture 缺失时，full-study manifest 和 comparison 均保留该 key 并标记 `BLOCKED`，不再静默省略。
+- 生命周期修正：生成的 full-study manifest 使用 `fixture_declaration_status=DECLARED/BLOCKED`；`PENDING_REOPEN` 不再作为最终状态。coverage/core-index 另记录 `post_run_validation_state`，由实际 CORE/reopen evidence 决定，避免把声明阶段元数据误读为最终验证完成。
+- 新增/更新测试：execution failure vocabulary（含 `EXECUTION ERROR` 双端失败与单端失败）、revision mismatch 两方向、expected/available inventory 分离、缺失 fixture 保留 BLOCKED、expected inventory cache/classification provenance、coverage/post-run 字段和 promotion manifest artifact 均有回归覆盖。focused hardening tests `41/41 PASS`；完整 `tests/unit` `133/133 PASS`；`ruff check scripts src tests/unit`、compileall、`git diff --check` 均通过。
+- 当前 staging 证据：rules revision `v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d` 的 expected inventory 为 3.2/3.3/3.4 分别 53/62/68 个域；comparison set 保留 4,976 个 canonical keys，其中 4,665 个有已声明 fixture、311 个因物理 fixture 缺失明确 BLOCKED。复用固定 raw CORE evidence 重新标准化后为 `MATCH=3,380`、`EXPECTED_CONTEXT_DIFFERENCE=606`、`BLOCKED=990`、`DIFFERENCE=0`；`unexplained=990`。其中既有 raw `EXECUTION ERROR` 被正确改判为 BLOCKED，新增 311 个 rules-derived expected target 也因缺 fixture 保持 BLOCKED。post-run core-index 为 96 个 unique CORE ID / 4,976 entries；promotion manifest 为 16 artifacts，promotion gate=`BLOCKED`。
+- 真实 CORE 是否重跑：本次 comparator/status normalization、completeness/reporting 修正不改变 CORE 输入，故对已有且 scope 未变化的 raw actual evidence 只做带 SHA 的重标准化，没有无意义地重跑长时间 CORE。inventory review 新增的 311 个 canonical keys 没有可执行 fixture，不能伪造 actual；它们保持 BLOCKED，后续补齐 fixture 后必须对受影响 scope 重新执行真实 CORE。若后续 inventory 或 scope 输入改变，旧 raw evidence 不得继续覆盖新 key。
+- 已发布证据处置：本次确认旧 promoted evidence 曾把部分 `EXECUTION ERROR` 错误归类为 `EXPECTED_CONTEXT_DIFFERENCE`，因此记录为 `previous promoted validation evidence was invalidated by comparator bug`。没有手工覆盖 `resources/`，没有修改 vendor/core、rules/cache 或生产 resolver，也没有重新 promotion；current pointer/active revision 保持原状，直到新的 completeness/comparison gates 解除 990 个 blocker。
+- 人工验证：未完成；Windows/package、真实 Windows CORE、SAS7BDAT、取消、GUI 和 active re-promotion 仍需独立验收。
+- 解决日期：2026-12-07

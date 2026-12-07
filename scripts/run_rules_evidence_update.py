@@ -24,6 +24,7 @@ from build_evidence_completeness_report import build as build_evidence_completen
 from build_promotion_manifest import build as build_promotion_manifest
 from build_rules_derived_core_index import build_post_run_index
 from build_rules_derived_coverage import build as build_coverage
+from build_rules_derived_domain_inventory import build_expected_domain_inventory
 from build_sdtm_cross_domain_comparison_set import build_comparison_set
 from compare_sdtm_cross_domain_scopes import build_comparison
 from generate_rules_derived_full_study import build_full_study_artifacts
@@ -198,6 +199,13 @@ def run_staging(arguments: argparse.Namespace) -> dict[str, Any]:
         rules_revision=arguments.rules_revision,
         source_workbook_sha256=_sha256(dependency_workbook),
     )
+    expected_inventory = inputs / "expected-domain-inventory.json"
+    expected_inventory_result = build_expected_domain_inventory(
+        cache_path=arguments.cache_path.resolve(),
+        classification_path=classification,
+        rules_revision=arguments.rules_revision,
+        output_path=expected_inventory,
+    )
     full_result = build_full_study_artifacts(
         snapshot_path=snapshot,
         classification_path=classification,
@@ -206,13 +214,15 @@ def run_staging(arguments: argparse.Namespace) -> dict[str, Any]:
         rule_specific_manifest_path=(
             rule_specific_manifest.resolve() if rule_specific_manifest else None
         ),
+        expected_domain_inventory_path=expected_inventory,
     )
     comparison_set = comparison_stage / "comparison-set.json"
     comparison_set_result = build_comparison_set(
         snapshot_path=snapshot,
         classification_path=classification,
         output_path=comparison_set,
-        domain_inventory_path=full_chain / "full-study-manifest.json",
+        domain_inventory_path=expected_inventory,
+        fixture_manifest_path=full_chain / "full-study-manifest.json",
         rule_specific_manifest_path=(
             rule_specific_manifest.resolve() if rule_specific_manifest else None
         ),
@@ -232,6 +242,7 @@ def run_staging(arguments: argparse.Namespace) -> dict[str, Any]:
         "artifacts": {
             "rules_snapshot": _relative(snapshot),
             "classification": _relative(classification),
+            "expected_domain_inventory": _relative(expected_inventory),
             "catalog": _relative(catalog),
             "candidate_workbook": _relative(candidate),
             "augmented_workbook": (
@@ -251,6 +262,7 @@ def run_staging(arguments: argparse.Namespace) -> dict[str, Any]:
         "evidence_completeness": evidence_completeness_result,
         "dependency": dependency_result,
         "full_study": full_result,
+        "expected_domain_inventory": expected_inventory_result,
         "comparison_set": comparison_set_result,
         "completeness": gate_result,
         "actual_results": None,

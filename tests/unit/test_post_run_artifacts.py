@@ -97,6 +97,18 @@ class PostRunArtifactsTests(unittest.TestCase):
                 ],
                 "MATCH",
             )
+            self.assertEqual(
+                index["core_ids"]["CORE-1"]["entries"][0][
+                    "fixture_declaration_status"
+                ],
+                "PENDING_REOPEN",
+            )
+            self.assertEqual(
+                index["core_ids"]["CORE-1"]["entries"][0][
+                    "post_run_validation_state"
+                ],
+                "VALIDATED",
+            )
             report = root / "comparison.xlsx"
             result = write_report(comparison_path=comparison, output_path=report)
             self.assertEqual(result["sheets"], ["Summary", "Comparison"])

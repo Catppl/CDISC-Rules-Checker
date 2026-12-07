@@ -135,7 +135,14 @@ class ComparisonRuleSetTests(unittest.TestCase):
             output = root / "comparison-set.json"
             write_json(snapshot_path, snapshot)
             write_json(classification_path, classification)
-            write_json(inventory, {"domain_inventory": {"3.4": ["AE", "DS"]}})
+            write_json(
+                inventory,
+                {
+                    "inventory_role": "expected-domain-universe",
+                    "expected_domain_inventory": {"3.4": ["AE", "DS"]},
+                    "available_fixture_inventory": {"3.4": ["AE"]},
+                },
+            )
             build_comparison_set(
                 snapshot_path=snapshot_path,
                 classification_path=classification_path,
@@ -145,6 +152,70 @@ class ComparisonRuleSetTests(unittest.TestCase):
             entries = json.loads(output.read_text(encoding="utf-8"))["entries"]
             self.assertEqual([entry["target_domain"] for entry in entries], ["AE", "DS"])
             self.assertTrue(all(entry["status"] == "READY" for entry in entries))
+
+    def test_fixture_inventory_gap_is_retained_as_blocked_metadata(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            snapshot = build_snapshot(
+                {
+                    "3.4": [
+                        {
+                            "core_id": "CORE-ALL",
+                            "domains": {"Include": ["ALL"]},
+                            "datasets": [{"domain_name": "DM"}],
+                        }
+                    ]
+                },
+                rules_revision="r1",
+                source={},
+            )
+            snapshot_path = root / "snapshot.json"
+            classification_path = root / "classification.json"
+            manifest = root / "manifest.json"
+            inventory = root / "inventory.json"
+            output = root / "comparison-set.json"
+            write_json(snapshot_path, snapshot)
+            write_json(classification_path, build_classification(snapshot))
+            write_json(
+                manifest,
+                {
+                    "entries": [
+                        {
+                            "sdtmig_version": "3.4",
+                            "target_domain": "AE",
+                            "core_id": "CORE-ALL",
+                            "status": "DECLARED",
+                            "fixture_path": "fixtures/ae",
+                        },
+                        {
+                            "sdtmig_version": "3.4",
+                            "target_domain": "DS",
+                            "core_id": "CORE-ALL",
+                            "status": "BLOCKED",
+                            "fixture_path": None,
+                        },
+                    ],
+                },
+            )
+            write_json(
+                inventory,
+                {
+                    "inventory_role": "expected-domain-universe",
+                    "domain_inventory": {"3.4": ["AE", "DS"]},
+                },
+            )
+            build_comparison_set(
+                snapshot_path=snapshot_path,
+                classification_path=classification_path,
+                domain_inventory_path=inventory,
+                fixture_manifest_path=manifest,
+                output_path=output,
+            )
+            entries = json.loads(output.read_text(encoding="utf-8"))["entries"]
+            by_target = {entry["target_domain"]: entry for entry in entries}
+            self.assertEqual(by_target["DS"]["fixture_declaration_status"], "BLOCKED")
+            self.assertEqual(by_target["DS"]["status"], "BLOCKED")
+            self.assertIsNone(by_target["DS"]["fixture_path"])
 
     def test_rule_specific_manifest_expands_only_matching_unresolved_rule(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

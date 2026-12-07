@@ -103,7 +103,11 @@ def _load_inventory(path: Path | None) -> dict[str, set[str]]:
     if path is None:
         return {}
     payload = json.loads(path.read_text(encoding="utf-8"))
-    raw = payload.get("domain_inventory") or {}
+    if payload.get("inventory_role") not in {None, "expected-domain-universe"}:
+        raise ValueError(
+            "Comparison inventory must be an expected-domain-universe artifact."
+        )
+    raw = payload.get("expected_domain_inventory") or payload.get("domain_inventory") or {}
     if not isinstance(raw, dict):
         raise TypeError("Domain inventory must be an object keyed by SDTMIG version.")
     return {
@@ -111,6 +115,29 @@ def _load_inventory(path: Path | None) -> dict[str, set[str]]:
         for version, domains in raw.items()
         if isinstance(domains, list)
     }
+
+
+def _load_fixture_metadata(path: Path | None) -> dict[tuple[str, str, str], dict[str, Any]]:
+    if path is None:
+        return {}
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    entries = payload.get("entries") or []
+    metadata: dict[tuple[str, str, str], dict[str, Any]] = {}
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        key = (
+            _text(entry.get("sdtmig_version")),
+            _text(entry.get("target_domain")).upper(),
+            _text(entry.get("core_id")),
+        )
+        if all(key):
+            metadata[key] = {
+                "fixture_declaration_status": entry.get("status"),
+                "fixture_path": entry.get("fixture_path"),
+                "fixture_type": entry.get("fixture_type"),
+            }
+    return metadata
 
 
 def _load_rule_specific_targets(
@@ -138,6 +165,7 @@ def build_comparison_set(
     classification_path: Path,
     output_path: Path,
     domain_inventory_path: Path | None = None,
+    fixture_manifest_path: Path | None = None,
     rule_specific_manifest_path: Path | None = None,
 ) -> dict[str, Any]:
     """Create a deterministic comparison set from snapshot/classification only."""
@@ -151,6 +179,10 @@ def build_comparison_set(
         domain_inventory_path.resolve() if domain_inventory_path else None
     )
     inventory = _load_inventory(domain_inventory_path)
+    fixture_manifest_path = (
+        fixture_manifest_path.resolve() if fixture_manifest_path else None
+    )
+    fixture_metadata = _load_fixture_metadata(fixture_manifest_path)
     rule_specific_path = (
         rule_specific_manifest_path.resolve()
         if rule_specific_manifest_path
@@ -179,6 +211,14 @@ def build_comparison_set(
         for target in targets:
             status = "READY" if target != "<UNRESOLVED>" else "UNRESOLVED"
             reason = "rules snapshot classification entry"
+            fixture_info = fixture_metadata.get((version, target, core_id), {})
+            fixture_status = fixture_info.get("fixture_declaration_status")
+            if status == "READY" and fixture_status in {"BLOCKED", "UNEXECUTED"}:
+                status = "BLOCKED"
+                reason = (
+                    "Expected target domain is present in the independent rules "
+                    "inventory, but no executable fixture is available."
+                )
             if status == "UNRESOLVED":
                 reason = (
                     "Target domain is a pattern (ALL/SUPP--/AP--) or is otherwise "
@@ -222,6 +262,8 @@ def build_comparison_set(
                     "reason": reason,
                     "excel_evidence": None,
                     "fixture_type": "rule-specific" if specific else "generic",
+                    "fixture_declaration_status": fixture_status,
+                    "fixture_path": fixture_info.get("fixture_path"),
                 }
             )
     entries.sort(key=lambda item: tuple(item["comparison_key"]))
@@ -233,13 +275,20 @@ def build_comparison_set(
         "rules_snapshot_sha256": sha256_file(snapshot_path),
         "classification": _relative(classification_path),
         "classification_sha256": sha256_file(classification_path),
-        "domain_inventory": (
+        "expected_domain_inventory": (
             str(domain_inventory_path.relative_to(ROOT).as_posix())
             if domain_inventory_path and domain_inventory_path.is_relative_to(ROOT)
             else str(domain_inventory_path) if domain_inventory_path else None
         ),
-        "domain_inventory_sha256": (
+        "expected_domain_inventory_sha256": (
             sha256_file(domain_inventory_path) if domain_inventory_path else None
+        ),
+        "inventory_role": "expected-domain-universe" if domain_inventory_path else None,
+        "fixture_manifest": (
+            _relative(fixture_manifest_path) if fixture_manifest_path else None
+        ),
+        "fixture_manifest_sha256": (
+            sha256_file(fixture_manifest_path) if fixture_manifest_path else None
         ),
         "rule_specific_manifest": (
             _relative(rule_specific_path) if rule_specific_path else None
@@ -281,6 +330,11 @@ def _parser() -> argparse.ArgumentParser:
         help="Independent rules-derived full-study inventory used to expand target patterns.",
     )
     parser.add_argument(
+        "--fixture-manifest",
+        type=Path,
+        help="Rules-derived full-study manifest used only for available fixture declaration metadata.",
+    )
+    parser.add_argument(
         "--rule-specific-manifest",
         type=Path,
         help="Read-back-verified rule-specific scenarios used to expand matching unresolved patterns.",
@@ -295,6 +349,7 @@ def main(argv: list[str] | None = None) -> int:
         classification_path=arguments.classification,
         output_path=arguments.output,
         domain_inventory_path=arguments.domain_inventory,
+        fixture_manifest_path=arguments.fixture_manifest,
         rule_specific_manifest_path=arguments.rule_specific_manifest,
     )
     print(json.dumps(result, ensure_ascii=False, sort_keys=True))

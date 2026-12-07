@@ -121,6 +121,7 @@ CDISC-Rules-Checker/
 │   ├── augment_rule_specific_workbook.py # 将 read-back 已验证的 rule-specific evidence 仅追加到 staging candidate workbook
 │   ├── generate_core_000235_fixture.py # 生成 CORE-000235 APDM 规则专用 XPT fixture 并执行 read-back 校验
 │   ├── generate_rules_derived_full_study.py # 从 rules snapshot/classification 和 fixture recipe 生成独立 full-study universe/manifest
+│   ├── build_rules_derived_domain_inventory.py # 从 pinned CORE cache/classification 生成独立 expected domain universe
 │   ├── build_sdtm_cross_domain_comparison_set.py # 从 rules snapshot/classification 生成 canonical comparison rule set
 │   ├── compare_sdtm_cross_domain_scopes.py # 标准化 target-only/mapped-context/full-study 结果并分类差异
 │   ├── validate_rules_evidence_completeness.py # 在 comparison 前校验 snapshot/classification/比较集合无静默漏项
@@ -153,6 +154,7 @@ CDISC-Rules-Checker/
 │   │   ├── test_rules_evidence_workbook.py # 候选工作簿 reopen、UNCOVERED 和 active 路径隔离
 │   │   ├── test_domain_dependencies_builder.py # staging dependency JSON 的 revision/SHA/路径门禁
 │   │   ├── test_rules_derived_full_study.py # 独立 rules-derived full-study universe/manifest 与 Excel 解耦
+│   │   ├── test_rules_derived_domain_inventory.py # expected domain universe 的 cache/classification provenance
 │   │   ├── test_comparison_rule_set.py # rules snapshot 驱动的比较集合与 Excel 解耦
 │   │   ├── test_scope_comparison.py # 三种 scope 的 target issue identity 和状态差异分类
 │   │   ├── test_rules_evidence_completeness.py # rules evidence snapshot/comparison completeness gate

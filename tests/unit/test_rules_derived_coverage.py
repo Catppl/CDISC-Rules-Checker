@@ -61,6 +61,12 @@ class RulesDerivedCoverageTests(unittest.TestCase):
             payload = json.loads(output.read_text(encoding="utf-8"))
             self.assertEqual(result["status_counts"], {"MATCH": 1})
             self.assertEqual(payload["rows"][0]["related_domains"], ["DM"])
+            self.assertEqual(
+                payload["rows"][0]["fixture_declaration_status"], "READY"
+            )
+            self.assertEqual(
+                payload["rows"][0]["post_run_validation_state"], "VALIDATED"
+            )
             self.assertEqual(payload["summary"]["uncovered"], 0)
 
 

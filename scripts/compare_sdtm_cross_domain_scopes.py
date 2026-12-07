@@ -25,6 +25,50 @@ def _text(value: object) -> str:
     return "" if value is None else str(value).strip()
 
 
+def _normalized_status(value: object) -> str:
+    """Normalize CORE outcome status without changing its semantic category."""
+
+    return " ".join(
+        _text(value).upper().replace("_", " ").replace("-", " ").split()
+    )
+
+
+_EXECUTION_FAILURE_STATUSES = {
+    "",
+    "ERROR",
+    "FAILED",
+    "EXECUTION ERROR",
+    "EXECUTION FAILED",
+    "ENGINE ERROR",
+    "RUNTIME ERROR",
+    "ABORTED",
+    "CANCELLED",
+    "CANCELED",
+    "CRASHED",
+    "TIMEOUT",
+    "TIMED OUT",
+    "UNAVAILABLE",
+    "UNEXECUTED",
+    "NOT RUN",
+}
+
+
+def _is_execution_failure(value: object) -> bool:
+    """Return true only for explicit missing/failure execution outcomes.
+
+    ``SKIPPED``, ``SUCCESS`` and ``ISSUE REPORTED`` are valid CORE semantic
+    outcomes and must remain comparable.  Unknown non-failure statuses are
+    also preserved for the existing status/reason comparison rather than being
+    guessed as failures.
+    """
+
+    status = _normalized_status(value)
+    return (
+        status in _EXECUTION_FAILURE_STATUSES
+        or status.endswith((" ERROR", " FAILED"))
+    )
+
+
 def _assert_staging(path: Path) -> None:
     resolved = path.resolve()
     resources = (ROOT / "resources").resolve()
@@ -98,12 +142,13 @@ def _status_for(
 ) -> tuple[str, str]:
     if mapped is None or full is None:
         return "UNCOVERED", "Mapped-context or full-study result is missing."
-    if mapped.get("status") in {"", "ERROR", "FAILED"} or full.get("status") in {
-        "",
-        "ERROR",
-        "FAILED",
-    }:
-        return "BLOCKED", "Mapped-context or full-study rule outcome is unavailable."
+    if _is_execution_failure(mapped.get("status")) or _is_execution_failure(
+        full.get("status")
+    ):
+        return (
+            "BLOCKED",
+            "Mapped-context or full-study rule outcome has an explicit execution failure status.",
+        )
     if mapped["target_issue_identity"] != full["target_issue_identity"]:
         mapped_stable = sorted(
             _stable_issue_identity(issue)
@@ -163,11 +208,19 @@ def build_comparison(
             for name in ("target-only", "mapped-context", "full-study")
             if name in scopes
         }
-        status, reason = _status_for(
-            normalized.get("target-only"),
-            normalized.get("mapped-context"),
-            normalized.get("full-study"),
-        )
+        fixture_status = _text(rule_entry.get("fixture_declaration_status"))
+        if fixture_status in {"BLOCKED", "UNEXECUTED"} and actual_scenario is None:
+            status = "BLOCKED"
+            reason = (
+                "Expected target domain has no executable fixture; the missing "
+                "fixture is not treated as an unobserved PASS."
+            )
+        else:
+            status, reason = _status_for(
+                normalized.get("target-only"),
+                normalized.get("mapped-context"),
+                normalized.get("full-study"),
+            )
         entries.append(
             {
                 **rule_entry,

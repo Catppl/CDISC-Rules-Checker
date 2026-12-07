@@ -102,6 +102,12 @@ def build(
             revision=revision,
         ),
         _artifact(
+            role="expected-domain-inventory",
+            source=inputs_dir / "expected-domain-inventory.json",
+            destination=f"resources/rule-evidence/{revision}/expected-domain-inventory.json",
+            revision=revision,
+        ),
+        _artifact(
             role="revision-workbook",
             source=workbook,
             destination=f"resources/rule-evidence/{revision}/SDTMIG_CrossDomain_Rule_Evidence.xlsx",

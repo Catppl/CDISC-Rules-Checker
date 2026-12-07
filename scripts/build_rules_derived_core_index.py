@@ -70,6 +70,16 @@ def _comparison_for(
     return {"status": "UNCOVERED", "reason": "No normalized comparison entry."}
 
 
+def _post_run_state(status: str) -> str:
+    return {
+        "MATCH": "VALIDATED",
+        "EXPECTED_CONTEXT_DIFFERENCE": "VALIDATED_WITH_NATIVE_DIFFERENCE",
+        "DIFFERENCE": "DIFFERENCE",
+        "BLOCKED": "BLOCKED",
+        "UNCOVERED": "UNCOVERED",
+    }.get(status, "NOT_RUN")
+
+
 def build_post_run_index(
     *,
     manifest_path: Path,
@@ -110,7 +120,7 @@ def build_post_run_index(
                 "related_domains": entry.get("related_domains_from_rules", []),
                 "fixture_type": entry.get("fixture_type"),
                 "fixture_path": entry.get("fixture_path"),
-                "fixture_requirement": entry.get("status"),
+                "fixture_declaration_status": entry.get("status"),
                 "validation": {
                     "scope_results": _actual_for(actual, scenario_id, core_id),
                     "comparison": _comparison_for(
@@ -121,6 +131,9 @@ def build_post_run_index(
                     ),
                 },
             }
+        )
+        grouped[core_id][-1]["post_run_validation_state"] = _post_run_state(
+            grouped[core_id][-1]["validation"]["comparison"]["status"]
         )
     for entries in grouped.values():
         entries.sort(

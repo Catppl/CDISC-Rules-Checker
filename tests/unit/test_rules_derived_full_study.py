@@ -77,7 +77,7 @@ class RulesDerivedFullStudyTests(unittest.TestCase):
             by_id = {entry["core_id"]: entry for entry in universe["entries"]}
             self.assertIn("DM", by_id["CORE-1"]["candidate_domains"])
             self.assertIn("LB", by_id["CORE-1"]["candidate_domains"])
-            self.assertEqual(by_id["CORE-2"]["status"], "PENDING_REOPEN")
+            self.assertEqual(by_id["CORE-2"]["status"], "DECLARED")
             self.assertEqual(manifest["source_universe_sha256"], result_sha(output))
 
     def test_missing_recipe_is_explicitly_blocked_and_active_output_rejected(
@@ -148,6 +148,7 @@ class RulesDerivedFullStudyTests(unittest.TestCase):
             snapshot_path = root / "snapshot.json"
             classification_path = root / "classification.json"
             recipes = root / "recipes.json"
+            expected_inventory = root / "expected-inventory.json"
             write_json(snapshot_path, snapshot)
             write_json(classification_path, classification)
             recipes.write_text(
@@ -180,11 +181,21 @@ class RulesDerivedFullStudyTests(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
+            expected_inventory.write_text(
+                json.dumps(
+                    {
+                        "inventory_role": "expected-domain-universe",
+                        "domain_inventory": {"3.4": ["AE", "DS", "SUPPDM"]},
+                    }
+                ),
+                encoding="utf-8",
+            )
             result = build_full_study_artifacts(
                 snapshot_path=snapshot_path,
                 classification_path=classification_path,
                 fixture_recipes=recipes,
                 output_dir=root / "out",
+                expected_domain_inventory_path=expected_inventory,
             )
             universe = json.loads(
                 (root / "out/rules-derived-full-study-universe.json").read_text()
@@ -213,6 +224,7 @@ class RulesDerivedFullStudyTests(unittest.TestCase):
             snapshot_path = root / "snapshot.json"
             classification_path = root / "classification.json"
             recipes = root / "recipes.json"
+            expected_inventory = root / "expected-inventory.json"
             write_json(snapshot_path, snapshot)
             write_json(classification_path, build_classification(snapshot))
             recipes.write_text(
@@ -238,18 +250,28 @@ class RulesDerivedFullStudyTests(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
+            expected_inventory.write_text(
+                json.dumps(
+                    {
+                        "inventory_role": "expected-domain-universe",
+                        "domain_inventory": {"3.4": ["AE", "DM"]},
+                    }
+                ),
+                encoding="utf-8",
+            )
             result = build_full_study_artifacts(
                 snapshot_path=snapshot_path,
                 classification_path=classification_path,
                 fixture_recipes=recipes,
                 output_dir=root / "out",
+                expected_domain_inventory_path=expected_inventory,
             )
             universe = json.loads(
                 (root / "out/rules-derived-full-study-universe.json").read_text()
             )
             self.assertEqual(result["entry_count"], 1)
             self.assertEqual(universe["entries"][0]["target_domain"], "AE")
-            self.assertEqual(universe["entries"][0]["status"], "PENDING_REOPEN")
+            self.assertEqual(universe["entries"][0]["status"], "DECLARED")
 
     def test_rule_specific_manifest_replaces_matching_unresolved_entry(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -326,6 +348,72 @@ class RulesDerivedFullStudyTests(unittest.TestCase):
             self.assertEqual(by_id["CORE-AP"]["fixture_type"], "rule-specific")
             self.assertEqual(by_id["CORE-OTHER"]["target_domain"], "<UNRESOLVED>")
             self.assertEqual(result["entry_count"], 2)
+
+    def test_expected_inventory_keeps_missing_fixture_as_blocked(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            snapshot = build_snapshot(
+                {
+                    "3.4": [
+                        {
+                            "core_id": "CORE-ALL",
+                            "domains": {"Include": ["ALL"]},
+                            "datasets": [{"domain_name": "DM"}],
+                        }
+                    ]
+                },
+                rules_revision="r1",
+                source={},
+            )
+            snapshot_path = root / "snapshot.json"
+            classification_path = root / "classification.json"
+            recipes = root / "recipes.json"
+            inventory = root / "expected-inventory.json"
+            write_json(snapshot_path, snapshot)
+            write_json(classification_path, build_classification(snapshot))
+            recipes.write_text(
+                json.dumps(
+                    {
+                        "recipes": [
+                            {
+                                "recipe_id": "only-ae",
+                                "sdtmig_version": "3.4",
+                                "target_domain_pattern": "AE",
+                                "fixture_path": "fixtures/ae",
+                            }
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            inventory.write_text(
+                json.dumps(
+                    {
+                        "inventory_role": "expected-domain-universe",
+                        "domain_inventory": {"3.4": ["AE", "DS"]},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            build_full_study_artifacts(
+                snapshot_path=snapshot_path,
+                classification_path=classification_path,
+                fixture_recipes=recipes,
+                expected_domain_inventory_path=inventory,
+                output_dir=root / "out",
+            )
+            universe = json.loads(
+                (root / "out/rules-derived-full-study-universe.json").read_text()
+            )
+            by_target = {entry["target_domain"]: entry for entry in universe["entries"]}
+            self.assertEqual(by_target["AE"]["status"], "DECLARED")
+            self.assertEqual(by_target["DS"]["status"], "BLOCKED")
+            self.assertEqual(
+                universe["expected_domain_inventory"]["3.4"], ["AE", "DS"]
+            )
+            self.assertEqual(
+                universe["available_fixture_inventory"]["3.4"], ["AE"]
+            )
 
 
 def result_sha(output: Path) -> str:

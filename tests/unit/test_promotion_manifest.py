@@ -20,6 +20,7 @@ class PromotionManifestTests(unittest.TestCase):
                 "00-inputs/core-rule-catalog.json",
                 "00-inputs/rules-snapshot.json",
                 "00-inputs/rules-classification.json",
+                "00-inputs/expected-domain-inventory.json",
                 "30-full-study-chain/full-study-manifest.json",
                 "60-comparison/comparison-set.json",
                 "60-comparison/normalized-comparison.json",
@@ -49,7 +50,7 @@ class PromotionManifestTests(unittest.TestCase):
                 {artifact["role"] for artifact in payload["artifacts"]},
             )
             self.assertEqual(payload["rules_revision"], "r1")
-            self.assertEqual(len(payload["artifacts"]), 15)
+            self.assertEqual(len(payload["artifacts"]), 16)
 
 
 if __name__ == "__main__":

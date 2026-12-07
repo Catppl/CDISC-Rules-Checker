@@ -13,6 +13,82 @@ def outcome(status: str, reason: str = "", issues: list[dict] | None = None) -> 
 
 
 class ScopeComparisonTests(unittest.TestCase):
+    def _run_single_outcome_comparison(
+        self, mapped_status: str, full_status: str
+    ) -> dict:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            comparison_path = root / "comparison.json"
+            actual_path = root / "actual.json"
+            comparison_path.write_text(
+                json.dumps(
+                    {
+                        "rules_revision": "r1",
+                        "entries": [
+                            {
+                                "sdtmig_version": "3.4",
+                                "target_domain": "DS",
+                                "core_id": "CORE-1",
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            actual_path.write_text(
+                json.dumps(
+                    {
+                        "rules_revision": "r1",
+                        "results": [
+                            {
+                                "scenario_id": "G-3.4-DS",
+                                "sdtmig_version": "3.4",
+                                "target_domain": "DS",
+                                "scopes": [
+                                    {
+                                        "scope": "mapped-context",
+                                        "core_outcomes": {
+                                            "CORE-1": outcome(mapped_status)
+                                        },
+                                    },
+                                    {
+                                        "scope": "full-study",
+                                        "core_outcomes": {
+                                            "CORE-1": outcome(full_status)
+                                        },
+                                    },
+                                ],
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            return build_comparison(
+                comparison_set_path=comparison_path,
+                actual_results_path=actual_path,
+                output_path=root / "out.json",
+            )
+
+    def test_execution_error_is_blocked_even_without_target_issues(self) -> None:
+        result = self._run_single_outcome_comparison(
+            "EXECUTION ERROR", "EXECUTION ERROR"
+        )
+        self.assertEqual(result["summary"], {"BLOCKED": 1})
+        self.assertEqual(result["unexplained"], 1)
+
+    def test_mixed_execution_error_and_success_is_blocked(self) -> None:
+        result = self._run_single_outcome_comparison("EXECUTION ERROR", "SUCCESS")
+        self.assertEqual(result["summary"], {"BLOCKED": 1})
+        self.assertEqual(result["unexplained"], 1)
+
+    def test_explicit_failure_status_vocabulary_is_blocked(self) -> None:
+        for status in ("ERROR", "FAILED", "EXECUTION ERROR", ""):
+            with self.subTest(status=status):
+                result = self._run_single_outcome_comparison(status, status)
+                self.assertEqual(result["summary"], {"BLOCKED": 1})
+                self.assertEqual(result["unexplained"], 1)
+
     def test_classifies_match_expected_difference_and_difference(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -142,6 +218,39 @@ class ScopeComparisonTests(unittest.TestCase):
                 output_path=root / "out.json",
             )
             self.assertEqual(result["summary"], {"UNCOVERED": 1})
+
+    def test_missing_expected_fixture_is_blocked_not_uncovered_pass(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            comparison_path = root / "comparison.json"
+            actual_path = root / "actual.json"
+            comparison_path.write_text(
+                json.dumps(
+                    {
+                        "rules_revision": "r1",
+                        "entries": [
+                            {
+                                "sdtmig_version": "3.4",
+                                "target_domain": "AG",
+                                "core_id": "CORE-1",
+                                "fixture_declaration_status": "BLOCKED",
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            actual_path.write_text(
+                json.dumps({"rules_revision": "r1", "results": []}),
+                encoding="utf-8",
+            )
+            result = build_comparison(
+                comparison_set_path=comparison_path,
+                actual_results_path=actual_path,
+                output_path=root / "out.json",
+            )
+            self.assertEqual(result["summary"], {"BLOCKED": 1})
+            self.assertEqual(result["unexplained"], 1)
 
     def test_row_offset_with_same_issue_fields_is_explainable(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
