@@ -189,3 +189,16 @@
 - 复核发现原汇总有 9 条证据行未挂接：每版 `SUPPDM` 1 条已补入对应 `SUPP--` fixture 并重跑该版本 scope；每版 `AP--` 2 条因没有对应的“单域建议”目标条目，现明确标记为 `BLOCKED_UNMAPPED_EVIDENCE`。
 - 修正后的全局 manifest/coverage report 为 5,260 条已挂接 evidence row、6 条 unmapped row、15,786 个覆盖行；未覆盖 222（TV/CORE-000952 216 + AP-- unmapped 6）。原生 CORE 结果未被改写，未修改应用、CORE 或 rules/cache。
 - 回归验证：单域 focused tests 7/7 PASS；完整测试套件 70 PASS、2 个条件性真实 CORE 测试因环境变量缺失 SKIPPED；4 个全局脚本 `py_compile`、Ruff check/format 和 `git diff --check` PASS；全量生成器重跑后 1,156 个 XPT 文件 SHA-256 与项目 corpus 一致。
+
+#### [2026-12-06 gpt-6.2-sol undefined] CORE ID logical index 增量
+
+- 已根据现有 global manifest、evidence refs、core-summary 和 coverage metadata 自动生成 `tests/fixtures/sdtm_cross_domain/global/core-index.json`，未重排或复制现有 fixture，也未修改生产 resolver、CORE 或 rules/cache。
+- 当前索引包含 113 个 unique CORE ID、5,260 个 evidence entry；manifest 与 index 的 CORE ID 集合一致，完整性检查通过。
+- 新增 `scripts/build_sdtm_cross_domain_core_index.py` 和 `scripts/query_sdtm_cross_domain_core_index.py`；索引保留 version/target/scenario/evidence 的多重映射，并预留 rule-specific fixture 与 disposition 字段。
+- 已验证生成确定性、source SHA-256 追溯、Ruff/编译检查、`git diff --check` 和完整测试套件（70 PASS、2 个条件性真实 CORE 测试 SKIPPED）。施工计划与详细结果见 `docs/plans/cdisc-rules-checker-core-id-logical-index-plan-2026-12-06.md`。
+
+#### [2026-12-06 gpt-6.2-sol undefined] CORE ID logical index 完整性补充
+
+- 复核发现 manifest 的 `unmapped_evidence_rows` 不能从 CORE ID 完整性统计中排除；已将 6 条 `AP--/CORE-000235` evidence 行纳入索引，并保留其 `BLOCKED_UNMAPPED_EVIDENCE` 原因。
+- 这些 entry 没有现有 fixture scenario，因此不生成 XPT、不伪造 fixture path 或 PASS；索引标记为 `fixture_type=unmapped`，待后续补齐映射或 rule-specific recipe。
+- 修正后的索引为 114 个 unique CORE ID、5,266 个 entry，完整性检查通过；详细修正记录见对应计划的“完整性边界补充”。

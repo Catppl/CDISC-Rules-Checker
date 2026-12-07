@@ -100,7 +100,9 @@ CDISC-Rules-Checker/
 │   ├── generate_sdtm_cross_domain_global.py # 从跨域工作簿生成全量固定 XPT corpus 和独立 expected manifest
 │   ├── audit_sdtm_cross_domain_global.py # 对全量 corpus 审计 resolver 实际选域及无关域排除
 │   ├── run_sdtm_cross_domain_global.py # 对全量 corpus 执行三 scope 真实 CORE 对照
-│   └── build_sdtm_cross_domain_coverage.py # 从全量 manifest/CORE 汇总生成逐 evidence row 覆盖报告
+│   ├── build_sdtm_cross_domain_coverage.py # 从全量 manifest/CORE 汇总生成逐 evidence row 覆盖报告
+│   ├── build_sdtm_cross_domain_core_index.py # 从 global manifest/validation metadata 生成 CORE ID 逻辑索引
+│   └── query_sdtm_cross_domain_core_index.py # 查询单个 CORE ID 的版本、目标、证据和 fixture 引用
 ├── tests/                     # 自动化测试
 │   ├── unit/                   # 应用层、引擎适配、结果、manifest、runtime 和 UI 单元测试
 │   │   └── test_domain_validation.py # 单域选档、运行、Issue 范围及界面回归
@@ -109,11 +111,13 @@ CDISC-Rules-Checker/
 │   └── fixtures/               # 合成报告、规则目录等测试固定输入
 │       └── sdtm_cross_domain/   # 跨 domain dependency 选择验证 corpus
 │           ├── pilot/           # 小范围 pilot corpus
-│           └── global/           # 3.2/3.3/3.4 全量 XPT corpus、manifest 和汇总证据
+│           └── global/           # 3.2/3.3/3.4 全量 XPT corpus、manifest、CORE index 和汇总证据
 └── docs/                      # 设计、施工、验证、问题、决策和版本记录
     ├── plans/                  # 项目更新计划及归档的 CDISC 设计、施工和验收文档
     │   ├── cdisc-rules-checker-single-domain-validation-plan-2026-12-06.md # 单域验证及关联文件载入计划
-    │   └── cdisc-rules-checker-cross-domain-fixture-validation-plan-2026-12-06.md # 跨域 fake data 双向覆盖与单引擎验收计划
+    │   ├── cdisc-rules-checker-cross-domain-fixture-validation-plan-2026-12-06.md # 跨域 fake data 双向覆盖与单引擎验收计划
+    │   ├── cdisc-rules-checker-core-id-logical-index-plan-2026-12-06.md # CORE ID 逻辑索引生成与追溯计划
+    │   └── cdisc-rules-checker-rules-evidence-workbook-regeneration-plan-2026-12-07.md # rules 更新后的证据工作簿生成与重新验证计划
     ├── update.md               # issue 发现、原因、解决办法、测试和人工验证记录
     ├── decision.md             # 技术决策及其追加历史
     └── reversion.md            # CORE Rules Engine、rules/cache 版本和 commit 记录
@@ -134,6 +138,14 @@ CDISC-Rules-Checker/
 [2026-12-06 gpt-6.2-sol undefined] 新增 pilot 测试工具和 `tests/fixtures/sdtm_cross_domain/pilot/` 固定 XPT corpus。该 pilot 只验证 dependency resolver 的 context 选择及 mapped-context/full-study 目标证据一致性；不把 CORE rule 内部变量逻辑重新作为本项目验收目标。
 
 [2026-12-06 gpt-6.2-sol undefined] 新增全量跨域验证工具 `generate_sdtm_cross_domain_global.py`、`audit_sdtm_cross_domain_global.py`、`run_sdtm_cross_domain_global.py`、`build_sdtm_cross_domain_coverage.py` 及 `tests/fixtures/sdtm_cross_domain/global/`。全量 corpus、resolver 审计、CORE scope 汇总和 coverage report 均属于测试证据；不修改 `vendor/core`、rules/cache 或生产 dependency 逻辑。
+
+[2026-12-06 gpt-6.2-sol undefined] 新增 `build_sdtm_cross_domain_core_index.py`、`query_sdtm_cross_domain_core_index.py` 和 `tests/fixtures/sdtm_cross_domain/global/core-index.json`。CORE ID 索引由现有 manifest/evidence/validation metadata 自动生成，不改变 global fixture 物理目录；新增、删除或 disposition 只通过索引 metadata 追溯，不复制 XPT 或修改生产验证逻辑。
+
+[2026-12-07 gpt-6.2-sol undefined] 新增规则更新后的证据工作簿生成与重新验证计划 `docs/plans/cdisc-rules-checker-rules-evidence-workbook-regeneration-plan-2026-12-07.md`。计划拟在 `scripts/` 增加工作簿草稿生成器，在 `resources/rule-evidence/<rules_revision>/` 保存版本化快照，保留 `resources/SDTMIG_CrossDomain_Rule_Evidence.xlsx` 作为 active 兼容路径；候选关系必须人工审核后才能更新应用依赖 JSON。
+
+[2026-12-07 gpt-6.2-sol undefined] 该规则证据更新计划已按用户修正：正常流程不要求逐条人工审核，改为自动生成 workbook、更新 `core-index.json`，并以 Excel-mapped-context 与 core-index full-study 的目标域 CORE 结果对照为主要完整性验证；严格 target-only 差异、BLOCKED、UNCOVERED 和无法解释的 DIFFERENCE 必须自动留证。
+
+[2026-12-07 gpt-6.2-sol undefined] 规则更新验证必须区分两套 JSON 生成链：`resources/sdtm-domain-dependencies.json` 来自 Excel，供 Single Domain resolver 选择上下文；`tests/fixtures/sdtm_cross_domain/global/core-index.json` 来自 global manifest/CORE evidence，供 full-study fixture 追溯。两者不可互相替代，最终只在结果比较阶段按共同 revision/version/target/CORE ID/scenario 键汇合。
 
 ## Git 网络权限
 

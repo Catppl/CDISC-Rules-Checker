@@ -60,3 +60,15 @@
 [2026-12-06 gpt-6.2-sol undefined] 确认单域 fake-data 验收边界：本项目只验证 dependency resolver 的依赖发现、dataset selection、unrelated domain 排除以及 mapped-context 与 full-study 的 target-domain 结果一致性，不重新验证 CORE rule 内部的变量比较和 CDISC 业务逻辑。静态依赖使用同一固定 fixture 对照 target-only、mapped-context、full-study；动态依赖只对 resolver 实际读取的 `RDOMAIN` 等发现字段做 mutation。DSSTDTC/DTHDTC、EPOCH、IDVAR/IDVARVAL 等仅作稳定观察信号，除非它们直接参与 resolver 选择，否则不建立 CORE 语义 positive/negative。该边界用于收敛 pilot 和全量 corpus，避免将上游 CORE 的规则正确性误归入本项目验收责任。
 
 [2026-12-06 gpt-6.2-sol undefined] 对全局 TV 场景的 CORE-000952 差异作出处理决策：mapped-context 为 `SKIPPED`、full-study 为 `SUCCESS`，但 resolver 已正确选择 DM/TA（3.4 另含 RELREC），且目标域 Issue identity 没有差异。该差异属于 CORE 按 study 中 domain/class 组成判断规则适用性的原生状态差异，不属于 dependency resolver 失败，也不修改代码、CORE 或 rules/cache。应用保留 CORE 原生状态和提示，由用户结合实际 study 判断；本项目验收不再将该情况作为 resolver 失败。
+
+[2026-12-06 gpt-6.2-sol undefined] 新增 CORE ID logical index：索引由现有 global manifest、evidence refs、core-summary 和 coverage metadata 自动生成，按 CORE ID 保留全部 version/target/scenario/evidence entry；物理 fixture 继续按 SDTMIG version + target domain 组织并复用 generic fixture。索引只做事实追溯，不过滤已接受差异、不删除 historical evidence，schema 预留 rule-specific fixture 和 disposition 字段。施工计划与结果见 [CORE ID logical index plan](plans/cdisc-rules-checker-core-id-logical-index-plan-2026-12-06.md)。
+
+[2026-12-06 gpt-6.2-sol undefined] 完整性复核补充：manifest 中 6 条没有现有 scenario 的 `unmapped_evidence_rows` 也必须进入 CORE ID 索引；本次将 `CORE-000235` 的 6 条 AP-- evidence 明确记录为 `BLOCKED_UNMAPPED_EVIDENCE`，不创建伪 fixture、不改写为 PASS。当前索引统计修正为 114 个 unique CORE ID、5,266 个 entry。
+
+[2026-12-07 gpt-6.2-sol undefined] 规则证据工作簿采用“自动生成候选与 revision diff、人工审核后发布”的边界。CORE `list-rules`/cache 可以自动提供 CORE ID、规则结构、版本和 source hash，但不能单独决定跨 domain 语义及单域上下文；因此保留 `resources/SDTMIG_CrossDomain_Rule_Evidence.xlsx` 作为 active 兼容入口，并为每个 rules revision 保存版本化工作簿和 raw snapshot。未审核、无法分类或无安全 fixture 的条目不得自动进入 `sdtm-domain-dependencies.json`，必须标记为 `REVIEW_REQUIRED` 或 `BLOCKED`。详细实施契约见 [规则证据工作簿生成与重新验证计划](plans/cdisc-rules-checker-rules-evidence-workbook-regeneration-plan-2026-12-07.md)。
+
+[2026-12-07 gpt-6.2-sol undefined] 用户修正规则证据更新边界：不以逐条人工审核作为正常发布门槛，改为自动生成工作簿、自动更新 `core-index.json`，并通过 `target-only`、Excel-mapped-context 与 `full-study` 的 CORE 对照验证规则/依赖完整性。主要等价断言是 Excel-mapped-context 与 core-index full-study 的目标域结果一致；严格 target-only 因缺少上下文产生的原生 `SKIPPED` 或适用性差异单独分类，不直接判定 resolver 失败。无法推断、未覆盖或无法解释的条目必须自动标记 `BLOCKED`、`UNCOVERED` 或 `DIFFERENCE`，不得静默通过。上述修正 supersede 本记录中“人工审核后发布”的正常流程表述，详见计划第 17 节。
+
+[2026-12-07 gpt-6.2-sol undefined] 流程进一步明确为两套独立 JSON：`resources/sdtm-domain-dependencies.json` 由 Excel 通过 `build_domain_dependencies.py` 生成，专门供 Single Domain resolver 选择 mapped-context；`tests/fixtures/sdtm_cross_domain/global/core-index.json` 由 global manifest、CORE summary 和 coverage 生成，专门索引 full-study scenario/fixture。两者只在最终结果比较器按 revision、version、target、CORE ID 和 scenario/evidence 汇合，不能互相替代或使用同一份 domain mapping。详见规则证据计划第 18 节。
+
+[2026-12-07 gpt-6.2-sol undefined] 规则更新验证除机器可读的标准化 comparison result 外，还应生成独立的人工查看 Excel。该 XLSX 只作为展示、筛选和追溯报告，不作为 rules evidence、expected result、dependency mapping 或 core-index 的事实来源；机器 JSON/SQLite 与原生 CORE 报告仍是权威证据。报告结构和未实现状态见规则证据计划第 20 节。
