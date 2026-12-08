@@ -1,0 +1,77 @@
+name: Windows Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+
+      - name: Require a SemVer release tag
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_NAME -notmatch '^v\d+\.\d+\.\d+$') {
+            throw "Release tags must use vMAJOR.MINOR.PATCH (received '$env:GITHUB_REF_NAME')."
+          }
+
+      - name: Build standalone package
+        shell: pwsh
+        run: .\scripts\build_windows.ps1
+
+      - name: Verify checksum and write release provenance
+        shell: pwsh
+        run: |
+          $checksumPath = Join-Path $PWD "dist\SHA256SUMS.txt"
+          $entry = Get-Content $checksumPath
+          $parts = $entry -split "  ", 2
+          if ($parts.Count -ne 2 -or $parts[1] -ne "CDISC-Rules-Checker-Windows-x64.zip") {
+            throw "SHA256SUMS.txt must contain exactly the standalone Windows ZIP."
+          }
+          $zipPath = Join-Path $PWD (Join-Path "dist" $parts[1])
+          $actual = (Get-FileHash $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $parts[0].ToLowerInvariant()) {
+            throw "SHA256SUMS.txt does not match the generated ZIP."
+          }
+          $releaseNotes = @"
+          # CDISC Rules Checker $env:GITHUB_REF_NAME
+
+          - Version: $env:GITHUB_REF_NAME
+          - Source commit: $env:GITHUB_SHA
+          - Windows asset: CDISC-Rules-Checker-Windows-x64.zip
+          - ZIP SHA-256: $actual
+          - Build run: $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID
+
+          This versioned GitHub Release is the supported download channel. Temporary
+          GitHub Actions artifacts are retained only for build diagnostics and are not
+          the end-user distribution channel.
+          "@
+          Set-Content -Path (Join-Path $PWD "dist\RELEASE_NOTES.md") -Value $releaseNotes -Encoding utf8
+
+      - name: Create versioned GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$env:GITHUB_REF_NAME" `
+            --repo "$env:GITHUB_REPOSITORY" `
+            --verify-tag `
+            --title "CDISC Rules Checker $env:GITHUB_REF_NAME" `
+            --notes-file ".\dist\RELEASE_NOTES.md" `
+            ".\dist\CDISC-Rules-Checker-Windows-x64.zip" `
+            ".\dist\SHA256SUMS.txt"

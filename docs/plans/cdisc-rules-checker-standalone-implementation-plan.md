@@ -145,3 +145,10 @@
 - [x] 将带有 `CDISC` 字样的 1、2、3 号概念图保存到独立项目的 `resources/` 目录，文件名分别为 `cdisc-icon-concept-1-shield.png`、`cdisc-icon-concept-2-rule-graph.png` 和 `cdisc-icon-concept-3-magnifier.png`。
 - [x] 将 4 号方案作为正式项目图标纳入 `assets/`，保留源图 `CDISC-Rules-Checker.png`，并转换为包含 16、20、24、32、40、48、64、128、256 像素尺寸的 `CDISC-Rules-Checker.ico`。现有 PyInstaller 规格已经引用该 `.ico` 路径，无需改变代码入口。
 - [x] 使用新图标重新执行本地 macOS onedir 构建。打包后的 smoke test 和 probe 均返回 0。该检查仍不代表 Windows 目标机图标显示和最终 Windows ZIP 验收完成。
+
+### 正式 Release 自动化更新 — [2026-12-08 luna5.6 high]
+
+- [x] 新增 `.github/workflows/windows-release.yml`，将正式发布入口绑定到严格的 `vMAJOR.MINOR.PATCH` tag。它复用既有 Windows 3.12 构建、Ruff、compileall、unittest、PyInstaller、manifest 和 ZIP 校验，不另设一套构建逻辑。
+- [x] Release provenance 在创建 Release 前写入并校验版本号、tag 对应的源 commit、Windows ZIP 文件名和 SHA-256。重复 tag、非 SemVer tag 或 checksum 不一致会使 workflow 失败，不覆盖已有发布。
+- [x] README、`docs/decision.md` 和 `docs/update.md` 已记录正式 Release 与临时 Actions Artifact 的区别及使用方式。
+- [ ] 当前尚未推送该 workflow、尚未创建正式 Release，也未完成 Windows 11、真实 CORE 或用户实机验收；本次实现只解除“正式发布流程缺失”这一工程缺口，不能单独通过独立 Checker 替代门槛。

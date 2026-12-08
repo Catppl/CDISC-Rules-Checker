@@ -384,6 +384,7 @@
 - 证据：完整 unittest 收集 65 个用例，2 个条件性真实 CORE 用例 SKIPPED，5 个 UI/IPC/app 模块因 `ModuleNotFoundError: PySide6` 导入失败；新增规则更新 focused tests 27/27 PASS；`ruff`、Python 3.13 `compileall`、`git diff --check` PASS。
 - 处理方式：不切换引擎、不修改 `vendor/core`、rules/cache、resolver 或 active resource；保留当前 staging-safe 代码和失败/阻塞状态，待 Python 3.12 + CORE `dask` + PySide6 环境具备后，从 rules snapshot 开始执行真实第 12 步，并逐项保留 SHA、native CORE 输出和 promotion evidence。
 - 人工验证：未完成。
+
 - 解决日期：
 - 后续进展：环境补齐后继续真实 replay；在此之前不得宣称规则更新流程、full-study regression 或 promotion 已完成。
 
@@ -794,3 +795,15 @@
 - **验证结果**：当前 cache runtime canonical SHA 与 catalog SHA 均为 `8c5d78276f78b61d85c19be14d7472ef2e7b64880073eebb3757cce61ed0880c`；CORE-000701/3.4 lookup 返回 1 条。focused tests `17/17 PASS`；完整 `tests/unit` `139/139 PASS`；ruff、compileall、git diff check 均 PASS。
 - **发布边界**：未修改 vendor/core、rules/cache 或规则业务逻辑；未手工覆盖 active resource。旧已发布 ZIP 中的 manifest 仍可能携带旧 hash，必须重新执行 Windows/package 构建后再人工确认 SDTMIG Content 页面。
 - **人工验证**：未完成。
+
+### [2026-12-08] ISSUE-2026-12-08-047 — 独立 Checker 缺少正式 versioned Release 渠道
+
+- 状态：处理中
+- 问题与影响：独立 Checker 之前只能通过 GitHub Actions 临时 Artifact 获取 Windows ZIP，无法满足 SASDataViewer 移除 CDISC sidecar 所要求的稳定、可追溯下载渠道。
+- 发现依据：独立仓库原 `windows-build.yml` 只上传 `CDISC-Rules-Checker-Windows-x64.zip` 和 `SHA256SUMS.txt` artifact；GitHub Releases 当前为空。
+- 原因：没有将已完成的 Windows 构建产物绑定到版本 tag、源 commit 和正式 Release 创建步骤。
+- 解决办法：新增 `.github/workflows/windows-release.yml`。workflow 只接受 `vMAJOR.MINOR.PATCH` tag，从 tag 对应 commit 执行既有 Windows 3.12 构建，核对 ZIP SHA-256，并创建包含版本、源 commit、资产文件名和 SHA-256 的 GitHub Release。README 同步写明 tag 发布方式和 Artifact/Release 的区别。
+- 新增测试及运行结果：已完成 YAML、脚本路径和文档的静态检查；当前 macOS 没有 Windows PowerShell/Python 3.12，未执行 Windows workflow、未创建 Release，不能将正式发布标记为通过。
+- 人工验证：未开始；仍需推送 workflow、在 Windows runner 完成构建，并用同一 Release ZIP 完成 Windows 11、真实 CORE、结果与导出验收。
+- 解决日期：
+- 后续进展：SASDataViewer 继续保留 CDISC sidecar，直到该 issue 和替代门槛全部通过。

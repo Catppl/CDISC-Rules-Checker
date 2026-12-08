@@ -33,6 +33,17 @@ python run_cdisc.py --source "C:\path\to\sdtm-study"
 
 产物为 `dist\CDISC-Rules-Checker-Windows-x64.zip`。完整解压后从 ZIP 根目录运行 `CDISC-Rules-Checker\CDISC-Rules-Checker.exe`。不要只复制 EXE。
 
+### 正式 Windows Release
+
+`.github/workflows/windows-release.yml` 只响应严格的 `vMAJOR.MINOR.PATCH` tag。维护者确认该版本已经完成 Windows 11、真实 CORE 和导出验收后，在独立仓库推送版本 tag：
+
+```powershell
+git tag -a v0.1.0 -m "CDISC Rules Checker v0.1.0"
+git push origin v0.1.0
+```
+
+workflow 会从该 tag 的精确 commit 构建 ZIP，重新核对 `SHA256SUMS.txt`，并创建带有版本号、源码 commit、ZIP 文件名和 SHA-256 的 GitHub Release。Release 资产是正式用户下载入口；普通 `windows-build.yml` 产生的 Actions Artifact 只用于构建诊断，不能作为稳定获取渠道。重复使用同一 tag 或非 SemVer tag 会使发布任务失败，不会覆盖已有 Release。
+
 ## 数据与运行目录
 
 - runtime 位于 `%LOCALAPPDATA%\CDISC-Rules-Checker\components\cdisc-runtime\<runtime-id>`。
