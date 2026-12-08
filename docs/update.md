@@ -774,3 +774,23 @@
 - **回归结果**：新增 UI 测试确认 splitter 可调整、列表高度随之变化、已选文件和 `ready` 状态保持不变；完整 `tests/unit` `138/138 PASS`，`ruff`、`compileall`、`git diff --check` 均 PASS。
 - **发布边界**：未修改验证业务逻辑、active resources 或 rules；本次仅为 UI 布局增量。
 - **人工验证**：仍未完成；需在 Windows/package 中实际拖动分隔线确认视觉与交互效果。
+
+### [2026-12-08 gpt-6.2-sol undefined] ISSUE-2026-12-08-046 — SDTMIG Content 的 SDTMIG 列为空
+
+- **状态**：根因已查明，尚未修改代码或重新打包。
+- **现象**：在选择 SDTMIG 3.4 后，`SDTMIG Content` 页中 CORE-000701 以及其他 CORE ID 的 `SDTMIG` 列为空。
+- **规则事实**：当前 `resources/core-rule-catalog.json` 对 CORE-000701 明确有 3.2、3.3、3.4 三条记录；catalog 中所有 1835 条记录的 `standard_version` 均非空。因此不是 CORE-000701 没有 SDTMIG 版本。
+- **根因**：catalog 条目记录的 `rules_sha256` 为 `8c5d78276f78b61d85c19be14d7472ef2e7b64880073eebb3757cce61ed0880c`，它来自 rules snapshot 的 `sha256_tree` 算法；发布/运行时 manifest 使用 `release_bundle.py` 的另一套 `digest_tree` 算法，当前 cache SHA 为 `15749ba1e4f0934ed0db752d69b66bca0e3917df14545a473730452169ea4145`。`RuleCatalog.lookup()` 要求 revision 和 SHA 同时精确匹配，因此运行时 lookup 返回 0 条，所有 CORE 的本地 SDTMIG metadata 都无法显示。
+- **独立复核**：用当前 catalog 直接 lookup CORE-000701/3.4 时，使用 catalog SHA 返回 1 条；使用运行时 cache SHA 返回 0 条，证明问题在 provenance hash 不一致，而不在单条规则。
+- **建议解决办法**：统一 catalog、rules snapshot、release manifest 和 CORE 运行时使用同一种 cache SHA 计算契约；重新生成 catalog/staging artifact，更新对应 manifest SHA，并通过 reopen、catalog lookup、release/promotion gates 后再打包。不得仅在 UI 中放宽 SHA 匹配或忽略 revision/hash。
+- **当前发布边界**：本次只完成调查和记录，未修改 active resources、vendor/core、rules/cache 或代码；当前 Windows/package 需要在修复并重新打包后再验收。
+- **人工验证**：未完成。
+
+### [2026-12-08 gpt-6.2-sol undefined] ISSUE-2026-12-08-046 后续 — 统一 rules cache SHA，恢复 SDTMIG 显示
+
+- **状态**：代码修正完成，回归通过；现有旧 Windows/package 仍需重新构建，未宣称用户端验收完成。
+- **解决办法**：`scripts/release_bundle.py` 和 `src/cdisc_rules_checker/release_manifest.py` 改为复用 `src/cdisc_rules_checker/rules_snapshot.py::sha256_tree()`，与 rules snapshot/catalog 使用同一哈希契约；保留 revision/SHA 精确匹配，不在 UI 中放宽校验。
+- **新增测试**：发布 manifest 与 catalog SHA 一致性 lookup 测试；`SDTMIG Content` 表格版本显示测试，确认 CORE-000701 在 3.4 下显示 `3.4`。
+- **验证结果**：当前 cache runtime canonical SHA 与 catalog SHA 均为 `8c5d78276f78b61d85c19be14d7472ef2e7b64880073eebb3757cce61ed0880c`；CORE-000701/3.4 lookup 返回 1 条。focused tests `17/17 PASS`；完整 `tests/unit` `139/139 PASS`；ruff、compileall、git diff check 均 PASS。
+- **发布边界**：未修改 vendor/core、rules/cache 或规则业务逻辑；未手工覆盖 active resource。旧已发布 ZIP 中的 manifest 仍可能携带旧 hash，必须重新执行 Windows/package 构建后再人工确认 SDTMIG Content 页面。
+- **人工验证**：未完成。

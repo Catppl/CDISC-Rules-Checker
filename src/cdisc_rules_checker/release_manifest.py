@@ -7,6 +7,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from .rules_snapshot import sha256_tree
+
 PATH_ARGUMENTS = frozenset(
     {"--core-root", "--core-python", "--runtime-requirements", "--rule-catalog"}
 )
@@ -160,13 +162,14 @@ def _digest_tree(path: Path) -> str:
         return _sha256_file(path)
     if not path.is_dir():
         raise ReleaseManifestError("The packaged rules path is invalid.")
-    digest = hashlib.sha256()
-    files = sorted(item for item in path.rglob("*") if item.is_file())
+    files = sorted(
+        item
+        for item in path.rglob("*")
+        if item.is_file()
+        and "__pycache__" not in item.relative_to(path).parts
+        and ".DS_Store" not in item.relative_to(path).parts
+        and item.suffix != ".pyc"
+    )
     if not files:
         raise ReleaseManifestError("The packaged rules directory is empty.")
-    for item in files:
-        relative = item.relative_to(path).as_posix().encode("utf-8")
-        digest.update(len(relative).to_bytes(8, "big"))
-        digest.update(relative)
-        digest.update(bytes.fromhex(_sha256_file(item)))
-    return digest.hexdigest()
+    return sha256_tree(path)

@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
 
 from cdisc_rules_checker.release_manifest import load_release_manifest
+from cdisc_rules_checker.rule_catalog import RuleCatalog
+from cdisc_rules_checker.rules_snapshot import sha256_tree
 from scripts.release_bundle import write_manifest
 
 
@@ -31,6 +34,32 @@ class ReleaseBundleTests(unittest.TestCase):
             self.assertEqual(manifest.payload["distribution"], "standalone")
             self.assertEqual(manifest.payload["rules_revision"], "v1.0.0-test")
             self.assertIn(str(core.resolve()), manifest.resolved_arguments)
+            catalog.write_text(
+                json.dumps(
+                    {
+                        "entries": [
+                            {
+                                "core_id": "CORE-000701",
+                                "standard": "SDTMIG",
+                                "standard_version": "3.4",
+                                "rules_revision": "v1.0.0-test",
+                                "rules_sha256": sha256_tree(rules),
+                            }
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            loaded_catalog = RuleCatalog.load(catalog)
+            self.assertEqual(
+                loaded_catalog.lookup(
+                    "CORE-000701",
+                    standard_version="3.4",
+                    rules_revision="v1.0.0-test",
+                    rules_sha256=manifest.payload["rules_sha256"],
+                )[0].standard_version,
+                "3.4",
+            )
 
 
 if __name__ == "__main__":

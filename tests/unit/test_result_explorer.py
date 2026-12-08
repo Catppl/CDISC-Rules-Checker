@@ -90,6 +90,25 @@ class ResultExplorerTests(unittest.TestCase):
             finally:
                 explorer.close()
 
+    def test_sdtmig_content_displays_version_for_matching_catalog(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            result = self._result(Path(directory))
+            catalog = RuleCatalog.load(
+                Path(__file__).parents[2] / "resources" / "core-rule-catalog.json"
+            )
+            metadata = catalog.entries[0]
+            result = replace(
+                result,
+                rules_revision=metadata.rules_revision,
+                rules_sha256=metadata.rules_sha256,
+            )
+            explorer = ResultExplorer(rule_catalog=catalog)
+            try:
+                explorer.set_result(result)
+                self.assertEqual(explorer.catalog_table.item(0, 1).text(), "3.4")
+            finally:
+                explorer.close()
+
     def test_issue_details_are_paginated(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             result = self._result(Path(directory))

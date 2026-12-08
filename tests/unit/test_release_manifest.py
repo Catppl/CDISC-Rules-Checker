@@ -13,6 +13,7 @@ from cdisc_rules_checker.release_manifest import (
     find_release_manifest,
     load_release_manifest,
 )
+from cdisc_rules_checker.rules_snapshot import sha256_tree
 
 
 class ReleaseManifestTests(unittest.TestCase):
@@ -43,7 +44,7 @@ class ReleaseManifestTests(unittest.TestCase):
                     ).hexdigest(),
                     "rule_catalog": "_internal/resources/core-rule-catalog.json",
                     "rules_path": "_internal/core/resources/cache",
-                    "rules_sha256": _tree_digest(rules),
+                    "rules_sha256": sha256_tree(rules),
                     "arguments": arguments,
                 }
             ),
@@ -107,17 +108,6 @@ class ReleaseManifestTests(unittest.TestCase):
             clear=False,
         ):
             self.assertIsNone(find_release_manifest())
-
-
-def _tree_digest(root: Path) -> str:
-    digest = hashlib.sha256()
-    for path in sorted(root.rglob("*")):
-        if path.is_file():
-            relative = path.relative_to(root).as_posix().encode("utf-8")
-            digest.update(len(relative).to_bytes(8, "big"))
-            digest.update(relative)
-            digest.update(hashlib.sha256(path.read_bytes()).digest())
-    return digest.hexdigest()
 
 
 if __name__ == "__main__":

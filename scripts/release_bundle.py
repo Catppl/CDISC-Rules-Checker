@@ -10,6 +10,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
 from cdisc_rules_checker.release_manifest import load_release_manifest
+from cdisc_rules_checker.rules_snapshot import sha256_tree
 
 APP_VERSION = "0.1.0"
 TRUSTED_HOSTS = ("pypi.org", "files.pythonhosted.org")
@@ -28,16 +29,17 @@ def digest_tree(path: Path) -> str:
         return digest_file(path)
     if not path.is_dir():
         raise ValueError(f"Rules path does not exist: {path}")
-    digest = hashlib.sha256()
-    files = sorted(item for item in path.rglob("*") if item.is_file())
+    files = sorted(
+        item
+        for item in path.rglob("*")
+        if item.is_file()
+        and "__pycache__" not in item.relative_to(path).parts
+        and ".DS_Store" not in item.relative_to(path).parts
+        and item.suffix != ".pyc"
+    )
     if not files:
         raise ValueError(f"Rules path is empty: {path}")
-    for item in files:
-        relative = item.relative_to(path).as_posix().encode("utf-8")
-        digest.update(len(relative).to_bytes(8, "big"))
-        digest.update(relative)
-        digest.update(bytes.fromhex(digest_file(item)))
-    return digest.hexdigest()
+    return sha256_tree(path)
 
 
 def write_manifest(bundle: Path, rules_revision: str) -> Path:
