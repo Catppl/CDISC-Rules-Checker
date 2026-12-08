@@ -146,6 +146,53 @@ class RulesSnapshotTests(unittest.TestCase):
         self.assertEqual(entries["CORE-VARIABLE"]["global_context_domains"], [])
         self.assertEqual(entries["CORE-VARIABLE"]["classification"], "NON_CROSS_DOMAIN")
 
+    def test_all_target_rule_exposes_standard_domain_class_context(self) -> None:
+        snapshot = build_snapshot(
+            {
+                "3.4": [
+                    _rule(
+                        "CORE-002056",
+                        domains={"Include": ["ALL"]},
+                        description=(
+                            "All trial design model datasets as listed in the "
+                            "corresponding IG are present in the submission."
+                        ),
+                        operations=[
+                            {
+                                "id": "$trial_design_domains",
+                                "operator": "standard_domains",
+                                "domain_class": "TRIAL DESIGN",
+                            },
+                            {
+                                "id": "$missing_trial_design_domains",
+                                "operator": "minus",
+                                "name": "$trial_design_domains",
+                                "subtract": "$dataset_names",
+                            },
+                        ],
+                        conditions={
+                            "all": [
+                                {
+                                    "name": "get_dataset",
+                                    "operator": "non_empty",
+                                    "value": {
+                                        "target": "$missing_trial_design_domains"
+                                    },
+                                }
+                            ]
+                        },
+                    )
+                ]
+            },
+            rules_revision="r1",
+            source={},
+        )
+        entry = build_classification(snapshot)["entries"][0]
+        self.assertEqual(entry["classification"], "CROSS_DOMAIN_EVIDENCE")
+        self.assertTrue(entry["comparison_eligible"])
+        self.assertEqual(entry["global_context_domain_classes"], ["TRIAL DESIGN"])
+        self.assertEqual(entry["global_context_domains"], [])
+
     def test_duplicate_core_id_and_missing_core_id_fail_closed(self) -> None:
         with self.assertRaisesRegex(ValueError, "Duplicate CORE ID"):
             build_snapshot(

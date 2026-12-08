@@ -172,6 +172,43 @@ def _condition_dataset_domains(rule: Mapping[str, Any]) -> tuple[str, ...]:
     return tuple(sorted(found))
 
 
+def _condition_domain_classes(rule: Mapping[str, Any]) -> tuple[str, ...]:
+    """Extract standard domain classes used as ALL-rule study context.
+
+    CORE can derive a missing-domain collection through an operation such as
+    ``standard_domains(domain_class=TRIAL DESIGN)`` and then inspect that
+    collection in a condition.  The concrete domains are version-specific,
+    so classification keeps the class name and the workbook/dependency chain
+    expands it using that version's domain guidance.
+    """
+
+    if "ALL" not in _domains(rule):
+        return ()
+    operations = rule.get("operations") or rule.get("Operations")
+    if not isinstance(operations, Sequence) or isinstance(operations, (str, bytes)):
+        return ()
+    serialized_operations = json.dumps(
+        operations, ensure_ascii=False, sort_keys=True, default=str
+    )
+    classes: set[str] = set()
+    for operation in operations:
+        if not isinstance(operation, Mapping):
+            continue
+        operator = _text(operation.get("operator") or operation.get("Operator")).lower()
+        domain_class = _text(
+            operation.get("domain_class") or operation.get("domainClass")
+        ).upper()
+        operation_id = _text(operation.get("id") or operation.get("Id"))
+        if (
+            operator == "standard_domains"
+            and domain_class
+            and operation_id
+            and serialized_operations.count(operation_id) > 1
+        ):
+            classes.add(domain_class)
+    return tuple(sorted(classes))
+
+
 def _dynamic_markers(rule: Mapping[str, Any]) -> tuple[str, ...]:
     serialized = json.dumps(
         rule, ensure_ascii=False, sort_keys=True, default=str
@@ -197,6 +234,7 @@ def classify_rule(
     excluded_domains = _excluded_domains(rule)
     related_domains = _related_domains(rule)
     global_context_domains = _condition_dataset_domains(rule)
+    global_context_domain_classes = _condition_domain_classes(rule)
     all_related_domains = tuple(sorted(set(related_domains) | set(global_context_domains)))
     markers = _dynamic_markers(rule)
     has_datasets = bool(rule.get("datasets") or rule.get("Datasets"))
@@ -225,12 +263,18 @@ def classify_rule(
     elif has_datasets and not target_domains and not excluded_domains:
         classification = "BLOCKED"
         reason = "Cross-domain rule has no target domain pattern."
-    elif all_related_domains:
+    elif all_related_domains or global_context_domain_classes:
         classification = "CROSS_DOMAIN_EVIDENCE"
         if global_context_domains:
             reason = (
                 "ALL-target rule declares condition-level study context dataset(s): "
                 + ", ".join(global_context_domains)
+                + "."
+            )
+        elif global_context_domain_classes:
+            reason = (
+                "ALL-target rule declares standard domain class context: "
+                + ", ".join(global_context_domain_classes)
                 + "."
             )
         else:
@@ -254,6 +298,7 @@ def classify_rule(
         "domain_exclusions": list(excluded_domains),
         "related_domains": list(all_related_domains),
         "global_context_domains": list(global_context_domains),
+        "global_context_domain_classes": list(global_context_domain_classes),
         "dynamic_markers": list(markers),
         "comparison_eligible": classification in {"CROSS_DOMAIN_EVIDENCE", "DYNAMIC"},
     }

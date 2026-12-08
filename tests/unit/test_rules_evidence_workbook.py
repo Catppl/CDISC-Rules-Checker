@@ -50,6 +50,7 @@ class RulesEvidenceWorkbookTests(unittest.TestCase):
                                 "target_domain_pattern": "DS",
                                 "related_domains": ["DM"],
                                 "global_context_domains": ["EX"],
+                                "global_context_domain_classes": [],
                                 "dynamic_markers": [],
                                 "reason": "static dataset dependency",
                             },
@@ -93,6 +94,7 @@ class RulesEvidenceWorkbookTests(unittest.TestCase):
                     reopened["规则快照"].iter_rows(min_row=2, values_only=True)
                 )
                 self.assertEqual(snapshot_rows[0][7], "EX")
+                self.assertIsNone(snapshot_rows[0][8])
                 exception_values = [
                     row[0].value for row in reopened["自动异常"].iter_rows(min_row=2)
                 ]

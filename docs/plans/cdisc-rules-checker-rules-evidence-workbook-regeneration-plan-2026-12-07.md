@@ -1663,3 +1663,36 @@ single-domain resolver 自动选择可用 context 文件
 - staging dependency JSON 的 DD 在 3.2/3.3/3.4 均包含 `EX`，其 kind 为 `study-presence`，CORE ID 为 `CORE-000739`；resolver catalog regression 已确认 DD + EX 会被选入 context。
 - 新增 snapshot、workbook reopen、dependency builder 和 resolver 回归；focused tests `16/16 PASS`，`ruff`、compileall、`git diff --check` PASS。
 - 本次未重跑完整 CORE，未覆盖 active `resources/`，未切换 current pointer。新增 ALL 规则会扩大 comparison/evidence universe；必须在 staging 重新生成受影响 artifact，完成 comparison/completeness/reopen/promotion gates 后才能发布，不能以 staging JSON 直接作为 current。
+
+## 25. Trial Design class context 增量（2026-12-08）
+
+### 25.1 需求与边界
+
+`CORE-002056` 与 `CORE-002095` 都是 `domains.Include=ALL` 的 study-level 检查，但依赖形态不同：002095 直接引用 `get_dataset(TS)`，002056 通过 `standard_domains(domain_class=TRIAL DESIGN)` 计算标准 Trial Design domain 集合，再与实际 dataset inventory 做差集。单域 resolver 必须把对应版本的全部 Trial Design domain 作为 context 候选，不能只增加 TS，也不能将 3.3/3.4 的 TM 加入 3.2。
+
+### 25.2 实现链
+
+```text
+rules snapshot operations
+    ↓ standard_domains(domain_class)
+classification.global_context_domain_classes
+    ↓
+candidate workbook / 规则快照 / 全局上下文类别
+    ↓
+单域建议的 SDTMIG version + domain category
+    ↓
+dependency JSON related[kind=study-presence, context_classes]
+    ↓
+DD 单域 resolver 选择该版本可用的 Trial Design context
+```
+
+- `rules_snapshot.py` 只识别被后续 operation/condition 使用的 `standard_domains` class，避免把未参与规则计算的 metadata 操作误当依赖。
+- `rules_evidence_workbook.py` 在规则快照中记录 `global_context_domain_classes`，不改写原始人工 evidence 行。
+- `build_domain_dependencies.py` 预先建立每个 SDTMIG 版本的 domain category inventory，再把 `TRIAL DESIGN` class 展开到每个 target；related entry 保留 `context_classes` 和产生该 context 的 CORE ID。
+- resolver 继续消费 dependency JSON，不新增 CORE 规则解析；active 发布仍必须经过 frozen staging/promotion contract。
+
+### 25.3 验证与状态
+
+- fixed v1.0.0 staging：3.2 DD 包含 TA/TD/TE/TI/TS/TV；3.3/3.4 DD 包含 TA/TD/TE/TI/TM/TS/TV，并保留直接 TS/EX 等 study-presence context。
+- focused tests 和 resolver staging preview 通过；完整 `tests/unit` `137/137 PASS`，`ruff`、compileall、`git diff --check` PASS。
+- 本次未运行完整真实 CORE、未覆盖 active resources、未切换 current pointer。候选 workbook 新增的 evidence/comparison 影响仍需后续 staging gates 评估；在 gates 通过前不得 promotion。

@@ -82,6 +82,10 @@ class DomainDependenciesBuilderTests(unittest.TestCase):
             for _ in range(4):
                 guidance.append([])
             guidance.append(["标准", "3.4", "DD", "标准", "", "", "", "", ""])
+            for trial_domain in ("TS", "TD", "TE", "TI"):
+                guidance.append(
+                    ["标准", "3.4", trial_domain, "TRIAL DESIGN", "", "", "", "", ""]
+                )
             snapshot = workbook.create_sheet("规则快照")
             snapshot.append(
                 [
@@ -93,6 +97,7 @@ class DomainDependenciesBuilderTests(unittest.TestCase):
                     "目标domain范围",
                     "关联domain",
                     "全局上下文domain",
+                    "全局上下文类别",
                     "动态标记",
                     "已有evidence行数",
                     "说明",
@@ -109,8 +114,25 @@ class DomainDependenciesBuilderTests(unittest.TestCase):
                     "EX",
                     "EX",
                     "",
+                    "",
                     0,
                     "ALL-target study context",
+                ]
+            )
+            snapshot.append(
+                [
+                    "3.4",
+                    "CORE-002056",
+                    "b" * 64,
+                    "CROSS_DOMAIN_EVIDENCE",
+                    "是",
+                    "ALL",
+                    "",
+                    "",
+                    "TRIAL DESIGN",
+                    "",
+                    0,
+                    "ALL-target trial design context",
                 ]
             )
             workbook.save(workbook_path)
@@ -127,9 +149,18 @@ class DomainDependenciesBuilderTests(unittest.TestCase):
             dd = payload["versions"]["3.4"]["DD"]["related"]["EX"]
             self.assertEqual(dd["kind"], "study-presence")
             self.assertEqual(dd["core_ids"], ["CORE-000739"])
+            for trial_domain in ("TS", "TD", "TE", "TI"):
+                context = payload["versions"]["3.4"]["DD"]["related"][trial_domain]
+                self.assertEqual(context["kind"], "study-presence")
+                self.assertEqual(context["core_ids"], ["CORE-002056"])
+                self.assertEqual(context["context_classes"], ["TRIAL DESIGN"])
             self.assertEqual(
                 payload["study_presence_context"],
                 {"3.4": {"EX": ["CORE-000739"]}},
+            )
+            self.assertEqual(
+                payload["study_presence_context_classes"],
+                {"3.4": {"TRIAL DESIGN": ["CORE-002056"]}},
             )
             self.assertGreater(result["domain_count"], 0)
 

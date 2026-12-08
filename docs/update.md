@@ -725,3 +725,37 @@
 - **新增测试**：rules snapshot 的 ALL/条件级 dataset 提取与变量排除；候选 workbook 列与 reopen；dependency builder 的全目标域 study-presence 合并；resolver 使用生成的 DD→EX catalog。focused tests `16/16 PASS`；`ruff`、compileall、`git diff --check` PASS。
 - **验证范围**：使用固定 v1.0.0 snapshot 生成 staging candidate/dependency JSON；未重新执行完整 CORE，也未修改 vendor/core、rules/cache、active workbook 或 `resources/sdtm-domain-dependencies.json`。由于新增的 CORE-000739/DM/TM/TS 全目标域 comparison/evidence 影响 rules-derived universe，后续必须按 frozen staging gates 重新生成和验证受影响证据，完成后才可 promotion。
 - **人工验证**：未完成；Windows/package、GUI 和 active re-promotion 仍需单独验收。
+
+### [2026-12-07 gpt-6.2-sol undefined] ISSUE-2026-12-07-043 — DD 单域验证未自动载入 TS，规则 ID 与当前 pinned revision 不一致
+
+- **状态**：只读调查完成；未修改代码、active resource 或 current pointer。
+- **现象**：当前 active `resources/sdtm-domain-dependencies.json` 的 DD 在 3.2/3.3/3.4 均没有 TS，因此 DD 单域运行不会自动将 TS 作为 context 传入 CORE。
+- **当前 revision 事实**：项目固定 `v1.0.0-4a734105540a83f1df80d061df5049bd4b6bda4d`；其 3.2/3.3/3.4 rules snapshot 和固定 cache 的 `list-rules` 输出均包含 `CORE-002095`，该规则为 `domains.Include=["ALL"]`、`get_dataset(target=TS, operator=not_exists)` 的 TS study-presence 检查；当前 snapshot/cache/catalog 中没有 `CORE-002956`。
+- **原因**：active dependency JSON 是在 ALL study-presence 修正前 promotion 的旧 artifact，DD 映射只来自 workbook 的 `DM, SV, TA, TV`（3.4 另含 `RELREC`），没有把 ALL 规则的 TS context 传播到每个 target。此前提交 `edebff0` 已修正生成链，但按 frozen promotion contract 未直接覆盖 active resource，因此当前已发布映射仍是旧版本。
+- **版本差异风险**：如果 native CORE 报告确实是 `CORE-002956`，它不属于当前 pinned revision，不能直接用当前 snapshot 的 `CORE-002095` 解释；必须保留 native report、运行时 CORE version、rules/cache revision 和 rules list SHA，确认是否使用了另一版上游规则或是否为 ID 记法错误。不能把不同 revision 的结果混用。
+- **短期处理**：在未完成新的 rules-evidence staging 和 promotion 前，DD 单域页手动勾选 TS；若 study 文件夹没有 TS，CORE 的 study-presence 结果仍应由用户根据研究设计判断，不能把缺失 context 静默当作验证通过。
+- **后续建议**：用当前 pinned revision 重新生成 snapshot → candidate workbook → dependency JSON，确认 DD 的 `TS` 记录为 `kind=study-presence`（对应 `CORE-002095`），再按 comparison/completeness/reopen/atomic promotion gates 发布。若用户确认 `CORE-002956` 来自新 revision，则先完成 rules/cache 更新和版本记录，再重新生成整套 evidence；不得只手工把 TS 加入 active JSON。
+- **自动化验证**：已核对 current cache `list-rules` 3.4 共 562 条、无 `CORE-002956`，并核对 active DD dependency；未执行真实 CORE 重跑或 active promotion。
+- **人工验证**：未完成；需要用户提供 native CORE 报告中的 rules revision/version，或确认 `CORE-002956` 是否应为 `CORE-002095`。
+
+### [2026-12-07 gpt-6.2-sol undefined] ISSUE-2026-12-07-044 — CORE-002056 是 ALL 规则的 Trial Design 集合检查
+
+- **状态**：只读调查完成；未修改代码、active resource 或 current pointer。
+- **规则事实**：当前 pinned v1.0.0 中，`CORE-002056` 在 3.2/3.3/3.4 均为 `domains.Include=["ALL"]`。它不是直接 `get_dataset(target=TS)`，而是先执行 `standard_domains(domain_class="TRIAL DESIGN")` 得到 `$trial_design_domains`，再与实际 `$dataset_names` 做差集 `$missing_trial_design_domains`；当差集非空时报告 “At least one Trial Design Dataset is missing.”
+- **当前 Trial Design 范围**：根据当前 SDTMIG workbook 的 domain category，3.2 包含 TA、TD、TE、TI、TS、TV；3.3/3.4 还包含 TM。具体集合应以该 rules revision 的标准 metadata 为准，不应只硬编码 TS。
+- **原因**：active DD dependency JSON 只包含 DM、SV、TA、TV（3.4 另含 RELREC），没有把 ALL 规则的 Trial Design domain class 作为全局 study context 传播。因此 TS、TD、TE、TI（以及适用版本的 TM）即使存在于 study 文件夹，也不会进入 DD 的 `-dp` scope；CORE-002056 看到的是当前传入 scope 的不完整 Trial Design 集合，因而报告缺失。
+- **与 CORE-002095 的关系**：`CORE-002095` 是直接检查 TS 的单域 presence rule；`CORE-002056` 是检查整个 Trial Design domain 集合的 study-level rule。两者可以同时出现，且不代表同一条规则重复报错。只补 TS 只能处理 002095，不能保证 002056 不报告其他缺失的 Trial Design domain。
+- **与上一次修正的关系**：上次 `edebff0` 已覆盖 `ALL + get_dataset(target=TS/EX/DM/TM)` 这类直接 domain reference，但尚未覆盖 `ALL + standard_domains(domain_class=TRIAL DESIGN) + missing inventory` 这类动态集合引用；这是新的遗漏类型。
+- **短期处理**：DD 单域验证时手动勾选该 SDTMIG 版本适用的全部 Trial Design 文件，而不是只勾选 TS；若 study 本身确实没有某个适用 Trial Design dataset，应按 CORE 原生提示结合研究设计判断，不能将 scope 限制导致的结果当作验证通过。
+- **后续建议**：在 staging classification 中增加 `global_context_domain_classes`，识别 ALL 规则的 `standard_domains` class；dependency builder 按 SDTMIG 版本的标准 metadata/`单域建议` category 将该 class 展开到每个目标域，并保留 CORE-002056 provenance。完成后重新生成 dependency JSON，跑 resolver/completeness/comparison/reopen gates，再按 atomic promotion contract 发布；不直接手工把 TS 或整套 Trial Design 域写入 active JSON。
+- **自动化验证**：已核对固定 cache 的 3.2/3.3/3.4 rule definition、active DD mapping 和 workbook Trial Design domain rows；未执行真实 CORE 重跑或 active promotion。
+- **人工验证**：未完成；需要用包含 DD、TS 及其他 Trial Design 文件的真实 study 在单域页确认最终选入 scope 和 002056 结果。
+
+### [2026-12-08 gpt-6.2-sol undefined] ISSUE-2026-12-07-044 后续 — Trial Design class context 已接入 staging 依赖生成
+
+- **状态**：代码修正完成并通过 staging 验证；active resources/current pointer 未重新 promotion。
+- **解决办法**：rules snapshot 分类新增 `global_context_domain_classes`，识别 `domains.Include=ALL` 规则中被后续 operation/condition 使用的 `standard_domains(domain_class=...)`。候选 workbook 的 `规则快照` 新增“全局上下文类别”列；dependency builder 按 SDTMIG 版本从 `单域建议` 的 domain category 展开 `TRIAL DESIGN`，将具体域以 `kind=study-presence` 写入每个 target，并保存 `context_classes` 和 CORE ID provenance。
+- **实际 staging 结果**：3.2 的 DD 增加 TA、TD、TE、TI、TS、TV；3.3/3.4 的 DD 增加 TA、TD、TE、TI、TM、TS、TV。`CORE-002056` 作为 Trial Design class context，`CORE-002095` 作为直接 TS context，均保留在相关 provenance 中。
+- **新增测试**：standard domain class classification、workbook reopen、dependency builder 的版本化 Trial Design 展开；完整 `tests/unit` `137/137 PASS`；`ruff`、compileall、`git diff --check` PASS。另用 staging dependency JSON 和 DD/Trial Design 文件验证 resolver preview 的版本差异。
+- **发布边界**：本次未重新执行完整 CORE，未修改 vendor/core、rules/cache、active workbook、active dependency JSON 或 current pointer。candidate workbook 仍需通过后续 evidence/comparison/completeness/reopen/atomic promotion gates 后才能进入 active。
+- **人工验证**：未完成；需要在 Windows/package 的单域界面用真实 study 验证最终选入 scope，以及 CORE-002056/002095 的结果变化。

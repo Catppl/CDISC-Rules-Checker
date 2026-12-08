@@ -93,19 +93,38 @@ def export(
         ]
         versions: dict[str, dict[str, object]] = {}
         study_presence_context: dict[str, dict[str, set[str]]] = {}
+        study_presence_context_classes: dict[str, dict[str, set[str]]] = {}
         if "规则快照" in workbook.sheetnames:
             for row in workbook["规则快照"].iter_rows(min_row=2, values_only=True):
-                if len(row) < 8 or not row[0] or not row[1] or not row[7]:
+                if len(row) < 2 or not row[0] or not row[1]:
                     continue
                 version = str(row[0]).strip()
                 core_id = str(row[1]).strip()
-                for domain in str(row[7]).split(","):
-                    domain = domain.strip().upper()
-                    if domain:
-                        study_presence_context.setdefault(version, {}).setdefault(
-                            domain, set()
-                        ).add(core_id)
+                if len(row) > 7 and row[7]:
+                    for domain in str(row[7]).split(","):
+                        domain = domain.strip().upper()
+                        if domain:
+                            study_presence_context.setdefault(version, {}).setdefault(
+                                domain, set()
+                            ).add(core_id)
+                if len(row) > 8 and row[8]:
+                    for context_class in str(row[8]).split(","):
+                        context_class = context_class.strip().upper()
+                        if context_class:
+                            study_presence_context_classes.setdefault(
+                                version, {}
+                            ).setdefault(context_class, set()).add(core_id)
         guidance_covered: list[dict[str, object]] = []
+        domains_by_category: dict[str, dict[str, set[str]]] = {}
+        for row in workbook["单域建议"].iter_rows(min_row=6, values_only=True):
+            _, version, domain, category, *_ = row
+            if not version or not domain:
+                continue
+            category_name = str(category or "").strip().upper()
+            if category_name:
+                domains_by_category.setdefault(str(version), {}).setdefault(
+                    category_name, set()
+                ).add(str(domain).strip().upper())
         if "自动覆盖" in workbook.sheetnames:
             for row in workbook["自动覆盖"].iter_rows(min_row=2, values_only=True):
                 if not any(value is not None for value in row):
@@ -125,6 +144,11 @@ def export(
             _, version, domain, category, direct, generic, _, dynamic, study, *_ = row
             if not version or not domain:
                 continue
+            category_name = str(category or "").strip().upper()
+            if category_name:
+                domains_by_category.setdefault(str(version), {}).setdefault(
+                    category_name, set()
+                ).add(str(domain).strip().upper())
             candidates = {
                 domain_name: kind
                 for relationships, kind in ((generic, "general"), (direct, "direct"))
@@ -164,6 +188,33 @@ def export(
                     existing["core_ids"] = sorted(
                         set(existing.get("core_ids", [])) | core_ids
                     )
+            for context_class, core_ids in sorted(
+                study_presence_context_classes.get(str(version), {}).items()
+            ):
+                for candidate in sorted(
+                    domains_by_category.get(str(version), {}).get(context_class, set())
+                ):
+                    existing = related.get(candidate)
+                    if existing is None:
+                        related[candidate] = {
+                            "kind": "study-presence",
+                            "core_ids": sorted(core_ids),
+                            "context_classes": [context_class],
+                        }
+                    else:
+                        existing_kinds = {
+                            value.strip()
+                            for value in str(existing.get("kind", "")).split("+")
+                            if value.strip()
+                        }
+                        existing_kinds.add("study-presence")
+                        existing["kind"] = "+".join(sorted(existing_kinds))
+                        existing["core_ids"] = sorted(
+                            set(existing.get("core_ids", [])) | core_ids
+                        )
+                        existing["context_classes"] = sorted(
+                            set(existing.get("context_classes", [])) | {context_class}
+                        )
             versions.setdefault(str(version), {})[str(domain)] = {
                 "related": related,
                 "dynamic": str(dynamic or "").startswith("是"),
@@ -186,6 +237,13 @@ def export(
                 for domain, core_ids in sorted(domains.items())
             }
             for version, domains in sorted(study_presence_context.items())
+        },
+        "study_presence_context_classes": {
+            version: {
+                context_class: sorted(core_ids)
+                for context_class, core_ids in sorted(classes.items())
+            }
+            for version, classes in sorted(study_presence_context_classes.items())
         },
         "versions": versions,
     }
