@@ -11,6 +11,7 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
 from cdisc_rules_checker.domain_validation import (
@@ -230,6 +231,7 @@ class DomainUiTests(_DomainFixtures):
         window.setup_tabs.setCurrentWidget(single)
         self.wait_for(lambda: single.target_combo.findData("AE") != -1)
         self.assertFalse(window.run_button.isEnabled())
+
         single.target_combo.setCurrentIndex(single.target_combo.findData("AE"))
         self.wait_for(lambda: window.run_button.isEnabled())
         self.assertIn("Some checks may be limited", single.status.text())
@@ -251,6 +253,38 @@ class DomainUiTests(_DomainFixtures):
         single.queue_preview()
         self.wait_for(lambda: "No readable files" in single.status.text())
         self.assertFalse(window.run_button.isEnabled())
+
+    def test_single_domain_file_area_can_resize_without_changing_selection(self) -> None:
+        self.files("ae.xpt", "dm.xpt", "lb.xpt")
+        window = CdiscRulesCheckerWindow(initial_source=self.study)
+        self.addCleanup(window.close)
+        window.resize(1120, 1000)
+        window.show()
+        single = window.single_setup
+        window.setup_tabs.setCurrentWidget(single)
+        self.wait_for(lambda: single.target_combo.findData("AE") != -1)
+        single.target_combo.setCurrentIndex(single.target_combo.findData("AE"))
+        self.wait_for(lambda: window.run_button.isEnabled())
+        single.show_files.setChecked(True)
+        self.app.processEvents()
+        selected_before = single.selected_paths
+        ready_before = single.ready
+
+        self.assertEqual(window.setup_result_splitter.count(), 2)
+        self.assertEqual(
+            window.setup_result_splitter.orientation(), Qt.Orientation.Vertical
+        )
+        window.setup_result_splitter.setSizes([700, 220])
+        self.app.processEvents()
+        expanded_height = single.files.height()
+        window.setup_result_splitter.setSizes([320, 600])
+        self.app.processEvents()
+        compact_height = single.files.height()
+
+        self.assertNotEqual(expanded_height, compact_height)
+        self.assertGreaterEqual(single.files.minimumHeight(), 96)
+        self.assertEqual(single.selected_paths, selected_before)
+        self.assertEqual(single.ready, ready_before)
 
     def test_older_preview_cannot_replace_new_target(self) -> None:
         self.files("ae.xpt", "dm.xpt", "relrec.xpt")

@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QWidget,
 )
 
@@ -181,8 +182,11 @@ class SingleDomainSetup(StudySetup):
         file_controls.addStretch(1)
         self.form.insertRow(3, file_controls)
         self.files = QListWidget()
+        self.files.setObjectName("singleDomainFileList")
         self.files.setMinimumHeight(96)
-        self.files.setMaximumHeight(135)
+        self.files.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
+        )
         self.files.hide()
         self.form.insertRow(4, self.files)
         optional_toggle = QCheckBox("Optional inputs")

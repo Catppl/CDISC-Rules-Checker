@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
-from PySide6.QtCore import QThread, QTimer, Slot
+from PySide6.QtCore import Qt, QThread, QTimer, Slot
 from PySide6.QtGui import QTextCursor
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QPushButton,
     QSizePolicy,
+    QSplitter,
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
@@ -95,9 +96,7 @@ class CdiscRulesCheckerWindow(QMainWindow):
         )
         self.setup_tabs.addTab(self.full_setup, "Full Study")
         self.setup_tabs.addTab(self.single_setup, "Single Domain")
-        layout.addWidget(self.setup_tabs)
         self.single_setup.status.hide()
-        layout.addWidget(self.single_setup.status)
 
         action_row = QHBoxLayout()
         self.run_button = QPushButton(
@@ -115,7 +114,14 @@ class CdiscRulesCheckerWindow(QMainWindow):
         action_row.addWidget(self.run_button)
         action_row.addWidget(self.cancel_button)
         action_row.addWidget(self.progress_bar, 1)
-        layout.addLayout(action_row)
+
+        setup_panel = QWidget()
+        setup_panel.setObjectName("validationSetupPanel")
+        setup_layout = QVBoxLayout(setup_panel)
+        setup_layout.setContentsMargins(0, 0, 0, 0)
+        setup_layout.addWidget(self.setup_tabs, 1)
+        setup_layout.addWidget(self.single_setup.status)
+        setup_layout.addLayout(action_row)
 
         self.tabs = QTabWidget()
         self.tabs.setSizePolicy(
@@ -152,7 +158,15 @@ class CdiscRulesCheckerWindow(QMainWindow):
         )
         self.tabs.addTab(self.diagnostics_edit, "Diagnostics")
         self.history_table.cellClicked.connect(self._history_row_selected)
-        layout.addWidget(self.tabs, 1)
+
+        self.setup_result_splitter = QSplitter(Qt.Orientation.Vertical)
+        self.setup_result_splitter.setObjectName("setupResultSplitter")
+        self.setup_result_splitter.addWidget(setup_panel)
+        self.setup_result_splitter.addWidget(self.tabs)
+        self.setup_result_splitter.setStretchFactor(0, 1)
+        self.setup_result_splitter.setStretchFactor(1, 1)
+        self.setup_result_splitter.setSizes([360, 500])
+        layout.addWidget(self.setup_result_splitter, 1)
 
         self.setCentralWidget(page)
         self.statusBar().showMessage(

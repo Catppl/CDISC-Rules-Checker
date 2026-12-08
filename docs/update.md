@@ -759,3 +759,18 @@
 - **新增测试**：standard domain class classification、workbook reopen、dependency builder 的版本化 Trial Design 展开；完整 `tests/unit` `137/137 PASS`；`ruff`、compileall、`git diff --check` PASS。另用 staging dependency JSON 和 DD/Trial Design 文件验证 resolver preview 的版本差异。
 - **发布边界**：本次未重新执行完整 CORE，未修改 vendor/core、rules/cache、active workbook、active dependency JSON 或 current pointer。candidate workbook 仍需通过后续 evidence/comparison/completeness/reopen/atomic promotion gates 后才能进入 active。
 - **人工验证**：未完成；需要在 Windows/package 的单域界面用真实 study 验证最终选入 scope，以及 CORE-002056/002095 的结果变化。
+
+### [2026-12-08 gpt-6.2-sol undefined] ISSUE-2026-12-08-045 — Single Domain 灰色文件选择区域不可调节
+
+- **状态**：代码修正完成，UI 回归通过；尚未进行 Windows/package 人工验收。
+- **原因**：`SingleDomainSetup.files` 原来设置了 `setMaximumHeight(135)`，且设置区与结果区没有可拖拽的垂直分隔器，文件较多时灰色选择区域无法由用户扩大查看。
+- **解决办法**：移除文件列表固定最大高度，设置可扩展的垂直 size policy；将包含 Single Domain 文件列表的验证设置区与结果区放入 `QSplitter(Qt.Vertical)`，用户可以拖动分隔线调整灰色列表区域高度。没有改变自动依赖选择、手动勾选、冲突检查、`selected_paths` 或 `ready` 逻辑。
+- **测试及结果**：新增 UI 回归测试，验证 splitter 可调整、文件列表高度随分隔区变化、已选文件和 `ready` 状态保持不变；相关 UI 测试 `16/16 PASS`。完整 `tests/unit`、`ruff`、`compileall`、`git diff --check` 仍需在本次实现结束时汇总确认。
+- **人工验证**：未完成；需在 Windows/package 中拖动设置区与结果区分隔线，确认灰色文件选择区域可按预期扩大/缩小且勾选状态不变。
+
+### [2026-12-08 gpt-6.2-sol undefined] ISSUE-2026-12-08-045 后续 — 灰色文件选择区域可调节实现已完成
+
+- **实现结果**：`SingleDomainSetup.files` 已移除固定最大高度并改为可扩展 size policy；验证设置区与结果区通过垂直 `QSplitter` 分隔，用户可拖动边界调整灰色文件列表区域大小。
+- **回归结果**：新增 UI 测试确认 splitter 可调整、列表高度随之变化、已选文件和 `ready` 状态保持不变；完整 `tests/unit` `138/138 PASS`，`ruff`、`compileall`、`git diff --check` 均 PASS。
+- **发布边界**：未修改验证业务逻辑、active resources 或 rules；本次仅为 UI 布局增量。
+- **人工验证**：仍未完成；需在 Windows/package 中实际拖动分隔线确认视觉与交互效果。
